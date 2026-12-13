@@ -1,0 +1,16 @@
+# ViaShield / RSOS — engineering instructions
+Build a privacy-first, reliability-first, prevention-first road safety prototype. Never claim production readiness or accident reduction without evidence. No user vehicle sensing, crowdsourced travel telemetry, facial recognition, ANPR, personal driving profiles, or uploaded GPS history. No raw video leaves the authorized processing environment. No public alerts during development. Unknown coverage is not safe; expired is not resolved. Never display identities on signs. Use synthetic fixtures first, clearly labeled. Do not download restricted datasets or upload footage to external services. Keep secrets out of Git. Check licenses and ARM64 compatibility before installing dependencies. Ask before external access or paid services. Run tests after every milestone; document failures honestly.
+
+## First milestone only
+Inspect environment (Windows ARM64 or other architecture, Python, Git, Docker availability). Create a minimal FastAPI service with Pydantic event schema, in-memory repository initially, pytest tests, README and .gitignore. Synthetic stationary obstruction event fields: event_id, source_id, segment_id, direction, observed_at, expires_at, evidence_status, coverage_status, hazard_type. Require authenticated ingestion before network deployment. Reject malformed, stale, duplicate or unverified events; distinguish pending review from published and expired from resolved. GET regional advisories must exclude expired/unverified events. Use a fake clock for deterministic tests. No personal fields or GPS telemetry. Run locally on loopback only. Do not implement later milestones until first tests pass and user reviews.
+
+## Later milestones (plan only)
+1. PostgreSQL/PostGIS migrations, source authentication, spatial direction matching and lifecycle audit.
+2. Android Kotlin/Room local GPS matching and TTS using simulated journeys; no location uploads, no tracking SDKs, suppress uncertain/expired warnings.
+3. React/MapLibre authority dashboard with review and verified resolution; authenticated access.
+4. Authorized fixed-camera recorded footage, FFmpeg/OpenCV, licensed YOLO/ONNX detector and temporary ByteTrack IDs; calibrated lane polygons and dwell/context rules. Export only minimal road-level metadata. Evaluate independent site/day splits, negatives, occlusion and night conditions. No public deployment.
+5. Optional calibrated radar and approved sign controller: anonymous speed feedback only when target association is reliable, otherwise generic reminder; fail safe.
+6. Shadow testing, independent safety/privacy review and authorized controlled pilot before any live warnings. Measure precision, recall, latency, false alerts, coverage and exposure-adjusted conflicts. Targets are not achieved results.
+
+## Context precedence
+Read docs/PROJECT_CONTEXT.md, docs/RISK_REGISTER.md and docs/REPORT_TEXT.txt before planning. The latest privacy restrictions in this AGENTS.md override all older research and teammate proposals. Older reports are historical references, not approved requirements. Never implement a conflicting feature. Record decisions and actual test results in docs/PROGRESS.md. Ask about unresolved scope rather than guessing. ViaShield is a working brand, not trademark-verified.

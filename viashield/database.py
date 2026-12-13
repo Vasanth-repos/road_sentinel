@@ -1,0 +1,34 @@
+from __future__ import annotations
+
+import os
+from collections.abc import Generator
+from contextlib import contextmanager
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+def database_url() -> str:
+    return os.getenv("VIASHIELD_DATABASE_URL", "postgresql+psycopg://viashield:viashield_dev@localhost:5432/viashield")
+
+
+def create_session_factory(url: str | None = None) -> sessionmaker[Session]:
+    engine = create_engine(url or database_url(), pool_pre_ping=True, pool_size=5, max_overflow=5)
+    return sessionmaker(bind=engine, expire_on_commit=False)
+
+
+@contextmanager
+def session_scope(factory: sessionmaker[Session]) -> Generator[Session, None, None]:
+    session = factory()
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()

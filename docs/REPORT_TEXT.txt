@@ -1,0 +1,1226 @@
+ RSOS / 01 / THEME
+
+
+
+ Prevent before impact.
+ Road Safety Operating System (RSOS) | Privacy-first preventive road safety application
+
+ Primary theme: Safer Speeds on Rural Roads and Highways
+ Supporting theme: Protecting Two-Wheeler Riders and Pedestrians.
+
+  India, 2024                                                    Reported figures
+
+  Road crashes                                                   487,707
+
+  Road deaths                                                    177,175
+
+  Rural share of deaths                                          70.8%
+
+  Two-wheeler share of deaths                                    46.2%
+
+
+
+
+                                                    70.8% rural
+                                                    29.2% urban
+
+                                                    Share of road deaths, 2024
+
+
+
+ Source: MoRTH, Road Accidents in India 2024 [1].
+
+
+ Our objective
+ Give road users earlier, trustworthy awareness of hazards and safer speed decisions, without collecting
+ personal travel histories. Privacy first. Reliability first. Prevention first.
+
+   The prevention opportunity
+                                                                                        Stopped truck
+
+
+
+
+          Approaching vehicle
+
+
+
+
+RSOS | IDEA SUBMISSION & TECHNICAL REPORT                                                                  1
+ RSOS / 02 / PROBLEM DEFINITION
+
+
+
+ Danger seen too late
+ Unsafe speeds, unexpected road hazards and poor visibility reduce the time available for drivers to
+ react safely. Rural roads and highways need timely, trustworthy warnings about dangerous conditions.
+ These warnings must not compromise privacy or mislead road users.
+
+  Identified problem                 Why it matters
+
+  Overspeeding                       Higher speed increases stopping distance and reduces available response time.
+
+  Roadside parking                   Stopped trucks may obstruct travel lanes, especially at night.
+
+  Reduced road space                 Narrow roads and obstructions reduce usable space.
+
+  Unsafe lane changes                Sudden overtaking and switching create traffic conflicts.
+
+  Pedestrian crossings               Fast traffic threatens people crossing near villages and bridges.
+
+  Wrong-way driving                  Opposing traffic creates head-on collision risk.
+
+  Blind curves                       Restricted sight distance hides approaching hazards.
+
+  Road damage                        Potholes can cause sudden braking or loss of balance.
+
+  Diversions                         Unexpected roadworks and closures can confuse drivers.
+
+  Environmental hazards              Animals, waterlogging, fog and poor visibility create risks.
+
+
+
+        Unexpected hazard
+        Driver has limited advance information
+
+
+
+        Late awareness
+        Less opportunity for a safe response
+
+
+
+        Collision risk
+        RSOS aims to intervene before this stage
+
+
+
+
+RSOS | IDEA SUBMISSION & TECHNICAL REPORT                                                                            2
+ RSOS / 03 / ROAD USERS AND PLACE
+
+
+
+ Who is at risk?
+ Two-wheeler riders, pedestrians and drivers of cars, buses and trucks face different risks on the same
+ road.
+
+
+
+          Stopped vehicle                                                    Village crossing
+
+
+
+
+    Approaching traffic
+
+
+
+
+                                                                             Village / school zone
+ Illustrative road corridor; not a real incident image.
+
+
+  Road user                                       Exposure
+
+  Two-wheeler riders                              Potholes, sudden braking, road obstructions
+
+  Pedestrians                                     Fast traffic near crossings and villages
+
+  Vehicle drivers                                 Stopped vehicles, blind curves, road changes
+
+
+ Where and when
+
+  Location                                                               Risk condition
+
+  Rural highways                                                         High-speed travel and night-time visibility
+
+  Village / school zones                                                 Pedestrian movement
+
+  Blind curves / junctions                                               Limited sight distance
+
+  Work zones / damaged roads                                             Unexpected changes and poor weather
+
+
+
+
+RSOS | IDEA SUBMISSION & TECHNICAL REPORT                                                                              3
+ RSOS / 04 / PROPOSED SOLUTION
+
+
+
+ The RSOS application
+ RSOS is a proposed mobile app providing verified, location-relevant safety advisories before road
+ users encounter hazards. It combines authorized infrastructure, verified road information and safety
+ checks without uploading personal travel histories.
+
+  Problem                          Proposed response
+
+  Overspeeding                     Verified speed-limit advisories
+
+  Roadside parking                 Validated stationary lane obstruction detection
+
+  Reduced road space               Authority-verified narrow-road advisories
+
+  Unsafe lane changes              Aggregate conflict analysis only after validation
+
+  Pedestrian crossings             Verified crossing-zone warnings
+
+  Wrong-way driving                Direction-specific detection only after validation
+
+  Blind curves                     Verified road geometry warnings
+
+  Road damage                      Authority-verified damage alerts
+
+  Diversions                       Official closure and diversion updates
+
+  Environmental hazards            Verified environmental advisories
+
+
+ Initial scope
+ MVP: stationary lane obstruction detection in supported fixed-camera zones, plus verified static speed
+ limits, curves and crossings. Other hazards require official verification or later validation. No user
+ vehicle monitoring.
+
+
+       RSOS
+                                      Before travel: verified road information
+
+
+                                      During travel: hands-free voice advisory
+
+
+                                      GPS matching stays on the phone
+       Obstruction ahead
+       Reduce speed when safe.        Concept interface - not a deployed app
+       Coverage: limited
+
+
+
+
+RSOS | IDEA SUBMISSION & TECHNICAL REPORT                                                                 4
+ RSOS / 04 / TECHNICAL ARCHITECTURE
+
+
+
+ From observation to prevention
+ End-to-end proposed workflow. All dynamic warnings depend on authorized sources, validated
+ performance and sufficient warning time.
+
+
+        01 Authorized inputs
+        Fixed CCTV, official road records, verified maps
+
+
+
+        02 Local perception and privacy boundary
+        OpenCV / ONNX; detect supported obstructions; no footage export
+
+
+
+        03 Secure ingestion
+        FastAPI; authenticated source, schema and timestamp checks
+
+
+
+        04 Geospatial database
+        PostgreSQL / PostGIS; road segments, observations, hazards
+
+
+
+        05 Safety Assurance Engine
+        Check evidence, direction, freshness, coverage, timing and health
+
+
+
+        06 Regional distribution
+        Publish valid road-level advisories; withhold or review failures
+
+
+
+        07 Preventive delivery
+        Android local GPS + voice; existing authorized signs; dashboard
+
+
+
+        08 Resolution and feedback
+        Authority investigates, verifies removal, updates hazard state
+
+
+
+ Failure handling
+ Unknown coverage is not safe coverage. Expired warnings are withheld, not marked resolved. Offline
+ mode uses only valid cached static information. If position or timing is unreliable, suppress the affected
+ dynamic advisory.
+
+ No face recognition, plate recognition, uploaded GPS history, driving profiles or user vehicle
+ surveillance. Fixed-camera processing still requires privacy assessment and authorization.
+
+
+
+
+RSOS | IDEA SUBMISSION & TECHNICAL REPORT                                                                     5
+ RSOS / 04 / DATA WORKFLOW
+
+
+
+ Where data lives and moves
+ The backend stores road-level information rather than personal movement histories. The following
+ schema and interfaces are proposed engineering choices.
+
+  Stage / store                       Data and operation
+
+  Authorized camera edge              Transient frames and local object tracks; export hazard type, road segment, time
+                                      and evidence quality only.
+
+  FastAPI ingestion                   Authenticate source, validate schema, reject replay and malformed events.
+
+  PostGIS road_segments               Geometry, direction, verified speed limit, source and validity.
+
+  PostGIS observations / hazards      Event ID, segment, type, confidence, status, expiry and source reference.
+
+  Safety assurance / coverage         Validation decision, coverage state, health, timing and review reason.
+
+  Regional hazard feed                Publish versioned road-level snapshots; no personal GPS required.
+
+  Android Room                        Cache valid static advisories and regional hazard updates; local location
+                                      matching.
+
+  Authority cases / audit             Assigned case, action, verification and status history; restricted access.
+
+
+ Security and privacy controls
+ TLS in transit, encryption at rest, role-based authority access, authenticated camera sources, restricted
+ logs, retention limits and security testing. Avoid persistent device identifiers and precise location in
+ analytics. Regional feed requests may still expose network metadata; minimize logs and assess this
+ risk before deployment.
+
+ Hazard lifecycle
+
+        Candidate observation
+        Not a public warning
+
+
+
+        Verified active hazard
+        Publish only if safety checks pass
+
+
+
+        Expired / resolved
+        Expiry suppresses warning; verified removal closes case
+
+
+
+
+RSOS | IDEA SUBMISSION & TECHNICAL REPORT                                                                            6
+ RSOS / 05 / NOVELTY
+
+
+
+ Intelligence that protects, not tracks
+ Six proposed integration innovations. These are design contributions, not verified world-first inventions.
+
+  Innovation                                Mechanism
+
+  N1 Privacy-first intelligence             Local camera processing; road-level metadata only.
+
+  N2 Safety Assurance Engine                Withhold unreliable, stale or mistimed warnings.
+
+  N3 Coverage Intelligence                  Explicit monitored, limited and unknown road sections.
+
+  N4 On-device safety intelligence          Local relevance matching without uploaded GPS history.
+
+  N5 Closed-loop hazard management          Detection to verified removal; expiry is not resolution.
+
+  N6 Safety investment intelligence         Aggregate hazard and coverage evidence guides inspections.
+
+
+ Existing systems and differentiation
+ NHAI ATMS already supports incident detection and warnings [4]. RSOS proposes an integrated
+ emphasis on privacy, explicit uncertainty, preventive advisories and verified resolution. It is a
+ complementary layer, not a claim that existing systems lack these capabilities.
+
+ Unique value proposition
+ A privacy-first road safety platform that converts existing authorized infrastructure into reliable
+ preventive intelligence without tracking individual road users.
+
+
+        Detect the danger
+        Road-level evidence, not identity
+
+
+
+        Verify the danger
+        Safety and coverage checks
+
+
+
+        Warn responsibly
+        Relevant, timely, hands-free advisory
+
+
+
+
+RSOS | IDEA SUBMISSION & TECHNICAL REPORT                                                                     7
+ RSOS / 06 / ROAD SAFETY IMPACT
+
+
+
+ More time to respond
+ Earlier awareness may support safer speed and steering decisions. It does not guarantee collision
+ prevention.
+
+   Without advance warning: late awareness
+                                                                                                                  Stopped truck
+
+
+
+
+                                                                                               Approaching vehicle
+
+
+   With advance warning: more response opportunity
+                                                                                                                  Stopped truck
+
+
+
+
+          Approaching vehicle
+
+
+  Proposed pilot objective                                Measurement
+
+  10% fewer overspeed events                              Per 1,000 observed vehicles
+
+  10% fewer near misses                                   Validated conflicts per 1,000 vehicles
+
+  At least 95% alert precision                            Correct alerts / issued alerts; also measure recall
+
+  Faster hazard resolution                                Time to verified removal
+
+  Actual crash reduction                                  Exposure-adjusted comparison corridor study
+
+ Targets are unvalidated engineering goals, not achieved results. Measure missed hazards, latency, coverage and distraction as well.
+
+
+ User and societal benefits
+ Hands-free awareness, safer speed decisions and privacy protection. Potential societal benefits include
+ fewer injuries, better protection of rural communities and vulnerable road users, faster infrastructure
+ improvement and lower crash-related losses.
+
+ Research context
+ Cochrane speed-camera research reported 14-25% reductions in all crashes near camera sites in most
+ studies [3]. This is not an RSOS prediction. Actual RSOS crash reduction remains unknown.
+
+
+
+
+RSOS | IDEA SUBMISSION & TECHNICAL REPORT                                                                                              8
+ RSOS / 07 / EVIDENCE
+
+
+
+ Real problems. Real evidence.
+ Documented incidents illustrate the need for preventive awareness; they do not establish that RSOS
+ would have prevented the crashes.
+
+ Tindivanam, Tamil Nadu | 24 May 2025 report
+ A bus collided with a stationary water tanker on the Chennai-Tiruchy highway. One person died and
+ more than 20 were injured. Police reportedly alleged inadequate warning signs. [5]
+
+   Illustration: stationary vehicle hazard
+                                                                                                                 Stopped truck
+
+
+
+
+                                                                                               Approaching vehicle
+
+
+
+ Sengipatti, Thanjavur | 22 May 2025 report
+ A van and government bus collided on a highway section affected by road repairs and diversion. Five
+ people died and eight were injured. The cause was under investigation; the diversion is not established
+ as the cause. [6]
+
+ Road fatalities in India
+
+       200000
+
+
+
+       150000
+
+
+
+       100000
+
+
+
+         50000
+
+
+
+              0
+                         2020                   2021                  2022                  2023                  2024
+
+ Source: MoRTH [1]. WHO reports that a 1% rise in mean speed is associated with approximately 4% higher fatal crash risk [2].
+
+
+
+
+RSOS | IDEA SUBMISSION & TECHNICAL REPORT                                                                                        9
+ RSOS / 08 / FEASIBILITY
+
+
+
+ Build, validate, deploy
+ Software-first deployment reuses authorized infrastructure where suitable. Existing technology makes a
+ prototype plausible, but live deployment is conditional on permissions and validation.
+
+  Technology                                                     Purpose
+
+  Python, YOLO, OpenCV, ONNX Runtime                             Supported object detection and local inference
+
+  FastAPI, REST, WebSockets                                      Secure ingestion and hazard distribution
+
+  PostgreSQL, PostGIS, Room                                      Road database and local cache
+
+  OpenStreetMap, GeoPandas                                       Road geometry and spatial analysis
+
+  Kotlin, Android SDK, TTS                                       Local matching and hands-free advisories
+
+  React, MapLibre                                                Authority dashboard
+
+  TLS, RBAC, encryption                                          Security controls
+
+  Docker, Linux, cloud / edge                                    Deployment and monitoring
+
+
+ Prototype cost estimate
+
+  Item                                                                  Planning range (INR)
+
+  Data preparation                                                      0 - 1,000
+
+  Cloud / database                                                      1,000 - 3,000
+
+  AI computing                                                          0 - 4,000
+
+  Testing / integration                                                 1,000 - 3,000
+
+  Miscellaneous                                                         1,000 - 2,000
+
+  Total                                                                 3,000 - 13,000
+
+ Assumes existing laptops and suitable free tools. Excludes salaries, new cameras, installation and production integration. Not a vendor
+ quotation; licenses and actual compute costs need checking.
+
+
+ Potential deployers
+ NHAI and highway operators, State Highways Departments, traffic authorities and maintenance
+ agencies. No partnerships are confirmed.
+
+
+
+
+RSOS | IDEA SUBMISSION & TECHNICAL REPORT                                                                                              10
+ RSOS / 08 / IMPLEMENTATION
+
+
+
+ Data, testing and rollout
+ Start small. Validate thoroughly. Scale responsibly.
+
+  Dataset / source                                     Use
+
+  BMD-45 [8]                                           Fixed-camera vehicle detection
+
+  India Driving Dataset [9]                            Indian road scene understanding
+
+  RDD2022 [10]                                         Road damage research, later validation
+
+  ROADWork [11]                                        Work-zone research, later validation
+
+  OSM India [12]                                       Road network; verify official limits and geometry
+
+  MoRTH [1] / Open-Meteo [13]                          Crash statistics and environmental context
+
+ Check licenses, privacy and suitability before use. Local authorized footage is needed for validation. Do
+ not treat dashcam datasets as a requirement to collect user vehicle footage.
+
+
+        Phase 1 Prototype
+        Approved recorded data; obstruction-to-advisory vertical slice
+
+
+
+        Phase 2 Shadow testing
+        No public alerts; test errors, latency, privacy and failures
+
+
+
+        Phase 3 Controlled pilot
+        Authorized corridor, independent safety review
+
+
+
+        Phase 4 Responsible expansion
+        Expand only after measured results and approval
+
+
+
+ Key blockers and acceptance gates
+ Authorized camera access, verified road data, independent detection and location tests, human-factors
+ evaluation, security and privacy assessment, reliable expiry and offline behavior, and sustainable
+ operating cost. No public warning rollout until these gates are met.
+
+
+
+
+RSOS | IDEA SUBMISSION & TECHNICAL REPORT                                                                  11
+ RSOS / REFERENCES
+
+
+
+ Evidence and source register
+ References carried forward from the approved presentation content. Links and figures were not
+ independently re-verified in this document-generation turn.
+
+ [1] MoRTH - Road Accidents in India 2024
+
+ [2] WHO - Road traffic injuries
+
+ [3] Cochrane - Speed cameras review
+
+ [4] NHAI ATMS standards 2023 - PIB
+
+ [5] New Indian Express - Tindivanam
+
+ [6] New Indian Express - Thanjavur
+
+ [7] NIST Privacy Framework
+
+ [8] BMD-45
+
+ [9] India Driving Dataset
+
+ [10] RDD2022
+
+ [11] ROADWork
+
+ [12] OSM India extract
+
+ [13] Open-Meteo
+
+ Evidence boundaries
+ Official statistics and published research support the problem and prevention rationale. Architecture,
+ novelty, cost and pilot targets are proposals. RSOS has not demonstrated crash reduction, production
+ reliability or zero privacy risk. All road diagrams and app visuals are original schematic illustrations, not
+ incident photographs.
+
+
+
+
+RSOS | IDEA SUBMISSION & TECHNICAL REPORT                                                                    12
+ ADDENDUM / 01
+
+ Novelty register
+ Six proposed integration innovations retained from the original report. Each is a design contribution, not a verified
+ world-first invention. NHAI ATMS already supports incident detection and warnings [4].
+
+ N1 | Privacy-first road intelligence
+ Mechanism: Local inference; transient frames and ephemeral tracks. Export allowlisted hazard fields only.
+ Technology: OpenCV, ONNX Runtime, Pydantic schema. Proof required: Packet capture and storage audit; no
+ imagery or identifiers exported.
+
+ N2 | Safety Assurance Engine
+ Mechanism: Check source, evidence, geometry, freshness, coverage and timing; hold or suppress failed events.
+ Technology: Python rules, calibrated validation, PostGIS. Proof required: Replay stale, false and mistimed
+ events; measure false alerts and misses.
+
+ N3 | Coverage Intelligence
+ Mechanism: Distinguish monitored, limited and unknown by hazard type and time. Technology: Camera
+ heartbeat, PostGIS coverage polygons. Proof required: Disconnect camera; confirm coverage changes and
+ dynamic alerts expire.
+
+ N4 | On-device safety intelligence
+ Mechanism: Download regional feed; match location and direction locally; no travel history upload. Technology:
+ Kotlin, Room, Android location, TTS. Proof required: Network inspection; parallel-road and GPS uncertainty
+ tests.
+
+ N5 | Closed-loop hazard management
+ Mechanism: Open case, investigate, verify removal, publish resolution. Expiry is not resolution. Technology:
+ PostgreSQL state machine, React dashboard. Proof required: Replay case lifecycle; verify audit and
+ independent removal evidence.
+
+ N6 | Safety investment intelligence
+ Mechanism: Aggregate hazards by segment and coverage; prioritize inspection, not automatic spending.
+ Technology: PostGIS SQL, GeoPandas, MapLibre. Proof required: Compare priorities with engineer review;
+ normalize by exposure when available.
+
+
+
+
+RSOS | ENGINEERING ADDENDUM                                                                                          13
+ ADDENDUM / 02
+
+ Impact register
+ The causal pathway is earlier reliable awareness -> safer response opportunity -> fewer dangerous encounters
+ -> possible reduction in crashes. No RSOS crash reduction has been established.
+
+ ID / impact              Expected benefit                             Measurement / evidence gate
+
+ I1 Accident prevention   Earlier awareness of stopped vehicles        Exposure-adjusted crash rate vs comparison
+                          and verified road changes                    corridor; long-term study.
+
+ I2 Safer speeds          Drivers can respond to verified limits and   Overspeed events / 1,000 observed vehicles;
+                          hazards                                      calibrated aggregate measurement.
+
+ I3 Fewer conflicts       Less surprise braking and unsafe             Validated near misses / 1,000 vehicles; research
+                          encounters                                   phase only.
+
+ I4 Vulnerable users      Awareness near curves, crossings and         Crossing-zone speed and conflict rates; subgroup
+                          road defects                                 analysis.
+
+ I5 Privacy               No personal travel history or identity       Payload, logs, cache and network audit; residual
+                          collection by RSOS                           CCTV risks assessed.
+
+ I6 Infrastructure        Faster verified removal and inspection       Median and p90 case resolution time; recurrence by
+                          prioritization                               segment.
+
+ I7 Societal benefit      Potential fewer injuries and economic        Injury severity and crash cost study; no monetary
+                          losses                                       claim yet.
+
+ I8 Reliability           Avoid misleading or distracting warnings     Precision, recall, p95 latency, coverage, false
+                                                                       alerts/hour, human factors.
+
+
+ Proposed pilot objectives: 10% fewer overspeed events, 10% fewer near misses and at least 95% alert precision.
+ These are unvalidated targets; precision alone is insufficient. Cochrane speed-camera evidence [3] is not an
+ estimate of RSOS effectiveness.
+
+
+
+
+RSOS | ENGINEERING ADDENDUM                                                                                                 14
+ ADDENDUM / 03
+
+ Engineering workflow: system map
+ 26 implementation steps expand the original eight-stage architecture. The following diagram is a proposed build
+ specification, not a deployed system. Read each column top to bottom, then continue to the next column.
+
+  EDGE & SOURCES                         BACKEND & ASSURANCE                      DELIVERY & RESOLUTION
+
+
+  01 Authorize sources                    10 Authenticate transport               19 Cache on device
+  Operator approval / source registry     HTTPS/TLS + source credentials          Kotlin / Room
+
+
+
+
+  02 Import road records                  11 Validate ingestion                   20 Match locally
+  OSM + official GIS / GeoPandas          FastAPI / Pydantic                      Android location / geometry
+
+
+
+
+  03 Calibrate camera                     12 Persist observation                  21 Check warning timing
+  OpenCV homography / lane polygons       PostgreSQL transaction                  Local speed / distance policy
+
+
+
+
+  04 Acquire frames                       13 Spatial association                  22 Deliver advisory
+  RTSP / FFmpeg / OpenCV                  PostGIS / GiST                          Android TTS / audio focus
+
+
+
+
+  05 Check image quality                  14 Deduplicate / verify                 23 Open authority case
+  OpenCV blur / occlusion checks          SQL + Python temporal rules             React / MapLibre / RBAC
+
+
+
+
+  06 Detect vehicles                      15 Assess coverage                      24 Investigate and resolve
+  YOLO / ONNX Runtime                     Heartbeat + coverage polygons           Authorized operator workflow
+
+
+
+
+  07 Track locally                        16 Safety assurance                     25 Publish resolution
+  ByteTrack / ephemeral IDs               Python policy + validation thresholds   PostgreSQL version + outbox
+
+
+
+
+  08 Reason about obstruction             17 Build regional feed                  26 Evaluate and improve
+  Lane overlap + dwell + context rules    FastAPI / versioned snapshot            Aggregate SQL / offline replay
+
+
+
+
+  09 Minimize data                        18 Distribute updates
+  Allowlist / discard frames & tracks     HTTPS / optional WebSocket
+
+
+
+
+  09 -> 10                               18 -> 19                                 26 -> review / 01
+
+ Parallel official records enter the backend without camera inference. Authority review may return to verification;
+ rejected events never reach the public feed. Existing authorized signs may consume the same validated feed
+ after separate approval.
+
+
+
+
+RSOS | ENGINEERING ADDENDUM                                                                                           15
+ ADDENDUM / 04
+
+ Step-by-step technology and data flow
+ Implementation detail for steps 01–07. Each step has an explicit output contract.
+
+ Step / action                        Technology / method                         Output
+
+ 01 Authorize sources                 Operator approval / source registry         Camera ID, permitted scope
+
+ 02 Import road records               OSM + official GIS / GeoPandas              Verified segments, limits, curves
+
+ 03 Calibrate camera                  OpenCV homography / lane polygons           Road mapping + validity
+
+ 04 Acquire frames                    RTSP / FFmpeg / OpenCV                      Transient frame buffer
+
+ 05 Check image quality               OpenCV blur / occlusion checks              Quality + health flag
+
+ 06 Detect vehicles                   YOLO / ONNX Runtime                         Local bounding boxes
+
+ 07 Track locally                     ByteTrack / ephemeral IDs                   Short-lived trajectories
+
+
+
+ Source and perception controls
+ Official records must be checked against operator-approved geometry and validity. Camera calibration is
+ site-specific; moving cameras or poor visibility invalidate the relevant capability. No user vehicle footage. Local
+ tracking is temporary and does not identify people.
+
+
+
+
+RSOS | ENGINEERING ADDENDUM                                                                                            16
+ ADDENDUM / 04
+
+ Step-by-step technology and data flow
+ Implementation detail for steps 08–14. Each step has an explicit output contract.
+
+ Step / action                       Technology / method                         Output
+
+ 08 Reason about obstruction         Lane overlap + dwell + context rules        Candidate hazard, not violation
+
+ 09 Minimize data                    Allowlist / discard frames & tracks         Road-level event only
+
+ 10 Authenticate transport           HTTPS/TLS + source credentials              Signed/authenticated event
+
+ 11 Validate ingestion               FastAPI / Pydantic                          Schema, time, replay checks
+
+ 12 Persist observation              PostgreSQL transaction                      Observation + outbox
+
+ 13 Spatial association              PostGIS / GiST                              Segment + direction
+
+ 14 Deduplicate / verify             SQL + Python temporal rules                 Hazard candidate/version
+
+
+
+ Ingestion and assurance controls
+ Use unique event IDs and source timestamps, reject replays, and commit observation and outbox together.
+ Duplicate observations do not constitute independent confirmation. A stationary vehicle in a lay-by is not a lane
+ obstruction. Uncertain cases go to review; no automatic enforcement.
+
+
+
+
+RSOS | ENGINEERING ADDENDUM                                                                                          17
+ ADDENDUM / 04
+
+ Step-by-step technology and data flow
+ Implementation detail for steps 15–21. Each step has an explicit output contract.
+
+ Step / action                      Technology / method                         Output
+
+ 15 Assess coverage                 Heartbeat + coverage polygons               Monitored / limited / unknown
+
+ 16 Safety assurance                Python policy + validation thresholds       Publish / review / suppress
+
+ 17 Build regional feed             FastAPI / versioned snapshot                Valid advisories + expiry
+
+ 18 Distribute updates              HTTPS / optional WebSocket                  Regional snapshot / delta
+
+ 19 Cache on device                 Kotlin / Room                               Valid road data + feed version
+
+ 20 Match locally                   Android location / geometry                 Direction + relevance + uncertainty
+
+ 21 Check warning timing            Local speed / distance policy               Warn or suppress
+
+
+
+ Distribution and device controls
+ Regional subscriptions can reveal coarse interest through network metadata; minimize logs, avoid user accounts
+ and persistent identifiers, and assess residual privacy risks. Never upload GPS, speed or route history. On
+ reconnect replace stale state with a versioned snapshot. Suppress ambiguous direction, stale events and unsafe
+ timing.
+
+
+
+
+RSOS | ENGINEERING ADDENDUM                                                                                           18
+ ADDENDUM / 04
+
+ Step-by-step technology and data flow
+ Implementation detail for steps 22–26. Each step has an explicit output contract.
+
+ Step / action                      Technology / method                         Output
+
+ 22 Deliver advisory                Android TTS / audio focus                   Hands-free message
+
+ 23 Open authority case             React / MapLibre / RBAC                     Case + road location
+
+ 24 Investigate and resolve         Authorized operator workflow                Verified removal evidence
+
+ 25 Publish resolution              PostgreSQL version + outbox                 Resolved state / feed update
+
+ 26 Evaluate and improve            Aggregate SQL / offline replay              Metrics, review, model version
+
+
+
+ Resolution and learning controls
+ Only authorized verification can mark a hazard resolved. Expiry means unknown, not clear. Use aggregate,
+ non-identifying evaluation and approved offline test data; version models and thresholds, require regression tests
+ and approval before updates.
+
+
+
+
+RSOS | ENGINEERING ADDENDUM                                                                                       19
+ ADDENDUM / 05
+
+ Database and interface contracts
+ Proposed minimum schema. No personal location history, face images, number plates, or individual driving
+ profiles.
+
+ Store / table                   Fields / responsibility                             Read / write owner
+
+ PostGIS road_segments           segment_id, geometry, direction, limit, source,     GIS import writes; assurance
+                                 valid_until                                         reads
+
+ camera_registry / coverage      source_id, geometry, capability, heartbeat,         Operator / health worker
+                                 calibration version
+
+ observations                    event_id, source_id, segment_id, type,              Ingestion writes; verifier reads
+                                 observed_at, quality
+
+ hazards / hazard_versions       hazard_id, direction, status, confidence, expiry,   Verifier / assurance writes
+                                 version
+
+ outbox                          event_id, version, publish status                   Transaction writer / feed worker
+
+ authority_cases / audit         case_id, hazard_id, state, authorized actor, time   Dashboard service; restricted
+
+ Room on Android                 regional advisories, static segments, version,      Local app only; no travel history
+                                 expiry, dedup state
+
+ Aggregate metrics               segment/time bucket, counts, coverage,              Evaluation worker; no user
+                                 exposure if available                               telemetry
+
+
+ API contracts
+ POST /v1/observations - authenticated edge event. GET /v1/regions/{id}/snapshot - versioned regional
+ advisories. GET /v1/regions/{id}/updates - optional delta stream. PATCH /v1/cases/{id} - authorized case
+ transition with audit. Endpoint names are proposed.
+
+ Example event: event_id, source_id, segment_id, hazard_type=stationary_obstruction, direction, observed_at,
+ quality, calibration_version. No frame, plate, face, device ID or user coordinates.
+
+
+
+
+RSOS | ENGINEERING ADDENDUM                                                                                              20
+ ADDENDUM / 06
+
+ Safety gates and failure paths
+ A warning is a supplemental advisory, not a guarantee that the road is safe. All thresholds require independent
+ validation.
+
+ Failure / condition                 System response                             Acceptance test
+
+ Camera offline or obscured          Mark capability limited/unknown; expire     Disconnect and obscure test feed
+                                     dynamic alerts
+
+ Invalid source / replay             Reject and audit; no public warning         Replay and forged credential tests
+
+ Low evidence or ambiguous lane      Hold for review; no confirmed warning       Hard negatives: lay-by, congestion,
+                                                                                 breakdown
+
+ Stale hazard                        Suppress; do not mark resolved              Clock and expiry fault injection
+
+ GPS ambiguous / parallel road       Suppress affected dynamic advisory          Recorded GPS replay
+
+ Internet loss                       Valid cached static advisories only         Airplane mode / reconnect test
+
+ Late warning or distraction         Suppress unsafe timing; short voice         Simulator / human factors review
+                                     message
+
+ Database or feed outage             Fail closed for dynamic alerts; expose      Service outage and recovery test
+                                     coverage limits
+
+ Privacy leakage                     Block release; investigate and remediate    Packet capture, logs, cache audit
+
+
+ Implementation priority
+ First build the vertical slice: approved recorded fixed-camera footage -> local obstruction candidate ->
+ authenticated event -> PostGIS -> assurance -> regional feed -> Android GPS replay -> voice advisory ->
+ authority case -> verified resolution. Then test failure paths before adding any other live hazard detector.
+
+ Technical documentation (implementation references, not evidence of RSOS
+ performance)
+ OpenCV: https://docs.opencv.org/ | ONNX Runtime: https://onnxruntime.ai/docs/ | FastAPI:
+ https://fastapi.tiangolo.com/ | PostGIS: https://postgis.net/docs/ | Android Room:
+ https://developer.android.com/training/data-storage/room | Android TTS:
+ https://developer.android.com/reference/android/speech/tts/TextToSpeech
+
+ These documentation links and the original report references have not been independently re-verified in this
+ revision. Software choices, licenses, camera permissions, cost and safety performance remain subject to
+ validation.
+
+
+
+
+RSOS | ENGINEERING ADDENDUM                                                                                            21
+ Visual problem-to-solution atlas
+ Illustrative scenarios | Each response is limited to its stated deployment scope.
+
+ 01 Overspeeding
+  PROBLEM                                                PROPOSED RESPONSE
+
+                                     LIMIT 60                                        SLOW DOWN
+
+
+
+
+           92 km/h                                                 92 km/h
+
+
+
+
+ Problem: High speed increases stopping distance.
+ Response: Verified limit in app; optional anonymous radar feedback at approved sites.
+ Scope: Optional radar pilot
+
+ 02 Stationary trucks
+  PROBLEM                                                PROPOSED RESPONSE
+
+                                                                                     OBSTRUCTION
+
+
+
+
+ Problem: Stopped vehicles can obstruct travel lanes.
+ Response: Fixed camera detects a persistent obstruction; assurance checks before upstream
+ warning.
+ Scope: MVP in validated zones
+
+
+
+
+RSOS | VISUAL ENGINEERING ADDENDUM                                                                 22
+ Visual problem-to-solution atlas
+ Illustrative scenarios | Each response is limited to its stated deployment scope.
+
+ 03 Reduced road space
+  PROBLEM                                                PROPOSED RESPONSE
+
+                                                                                      NARROW ROAD
+
+
+
+
+                                     Obstacle                                            Obstacle
+
+
+ Problem: Obstructions narrow usable road space.
+ Response: Authority verifies the restriction and publishes an advisory; no automatic vendor
+ identification.
+ Scope: Verified records
+
+ 04 Unsafe lane changes
+  PROBLEM                                                PROPOSED RESPONSE
+
+                                                                                     DRIVE CAREFULLY
+
+
+
+
+ Problem: Sudden manoeuvres can create conflicts.
+ Response: Later aggregate conflict analysis supports engineering review; no live individual warning.
+ Scope: Research only; sign illustrative
+
+
+
+
+RSOS | VISUAL ENGINEERING ADDENDUM                                                                      23
+ Visual problem-to-solution atlas
+ Illustrative scenarios | Each response is limited to its stated deployment scope.
+
+ 05 Pedestrian crossings
+  PROBLEM                                                PROPOSED RESPONSE
+
+                                                                                     CROSSING AHEAD
+
+
+
+
+ Problem: Fast traffic threatens people crossing.
+ Response: Verified crossing and village zones trigger advance speed awareness.
+ Scope: Static advisory
+
+ 06 Wrong-way driving
+  PROBLEM                                                PROPOSED RESPONSE
+
+                                                                                     WRONG WAY RISK
+
+
+
+
+ Problem: Opposing traffic creates collision risk.
+ Response: Only after independent validation: direction-specific detection and warning. Until then use
+ official advisories.
+ Scope: Future validation
+
+
+
+
+RSOS | VISUAL ENGINEERING ADDENDUM                                                                       24
+ Visual problem-to-solution atlas
+ Illustrative scenarios | Each response is limited to its stated deployment scope.
+
+ 07 Blind curves
+  PROBLEM                                                PROPOSED RESPONSE
+
+                                                                                       SHARP CURVE
+
+
+
+
+                                      Blind bend                                            Blind bend
+
+
+
+
+ Problem: Limited sight distance hides hazards.
+ Response: Verified geometry triggers curve advisory; no claim of live opposing traffic detection.
+ Scope: Static advisory
+
+ 08 Road damage
+  PROBLEM                                                PROPOSED RESPONSE
+
+                                                                                      ROAD DAMAGE
+
+
+
+
+ Problem: Potholes may cause sudden steering or braking.
+ Response: Publish authority-verified damage locations; no inferred pothole depth.
+ Scope: Verified records
+
+
+
+
+RSOS | VISUAL ENGINEERING ADDENDUM                                                                       25
+ Visual problem-to-solution atlas
+ Illustrative scenarios | Each response is limited to its stated deployment scope.
+
+ 09 Road diversions
+  PROBLEM                                                PROPOSED RESPONSE
+
+                                                                                     ROADWORK AHEAD
+
+
+
+
+ Problem: Unexpected road changes confuse drivers.
+ Response: Official closure and diversion records are checked for validity and updated.
+ Scope: Verified records
+
+ 10 Environmental hazards
+  PROBLEM                                                PROPOSED RESPONSE
+
+                                                                                      HAZARD AHEAD
+
+
+
+
+                                         Water                                                Water
+
+
+
+
+ Problem: Waterlogging, animals and poor visibility can create danger.
+ Response: Use verified official advisories; no inferred flood depth or animal movement prediction.
+ Scope: Verified records
+
+
+
+
+RSOS | VISUAL ENGINEERING ADDENDUM                                                                    26
+ Anonymous speed feedback
+ N7 candidate | Optional infrastructure extension, not a new core app dependency.
+
+  PROBLEM                                                  PROPOSED RESPONSE
+
+                                     LIMIT 60                                           SLOW DOWN
+
+
+
+
+           92 km/h                                                   92 km/h
+
+
+
+
+ A calibrated roadside radar can measure approaching vehicle speed without reading plates or
+ identifying drivers. A compatible existing sign displays a short warning. Individual speed feedback is
+ permitted only when target attribution is reliable and the road authority approves the display. Otherwise
+ show a general speed-limit reminder.
+
+ Technology and decision workflow
+ 01 Approved speed limit + sign configuration | verified road registry
+
+ 02 Radar measurement | calibrated Doppler radar, direction and quality checks
+
+ 03 Local target association | transient track, no persistent vehicle identifier
+
+ 04 Safety gate | ambiguity, freshness, calibration and sign health checks
+
+ 05 Sign controller | approved local interface; short message, no images or names
+
+ 06 Expiry and reset | clear stale messages; fail to approved neutral display
+
+ 07 Evaluation | aggregate speed bins and counts, no individual speed history
+
+ Impact I9: Test speed compliance per 1,000 vehicles against a comparable baseline. Check
+ distraction, target ambiguity and warning comprehension. Deterrence is a hypothesis, not a proven
+ RSOS result.
+
+ Feasibility: Requires compatible calibrated radar and sign, permission, site engineering and
+ maintenance. New hardware and integration costs are outside the existing student prototype budget.
+ No cross-camera tracking or automatic fines.
+
+ Reference: FHWA road safety countermeasures (background resource; not an RSOS validation).
+
+
+
+
+RSOS | VISUAL ENGINEERING ADDENDUM                                                                       27
+

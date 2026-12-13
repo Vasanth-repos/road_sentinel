@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+.venv/
+*.py[cod]
+.env
+models/*
+!models/MODEL_MANIFEST.md
+!models/registry.json
+benchmark_results*.json
+setup/*.exe

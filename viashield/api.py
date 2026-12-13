@@ -1,0 +1,195 @@
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timedelta, timezone
+from typing import Literal
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
+
+from .assurance import SafetyAssuranceEngine
+from .config import Settings
+from .database import create_session_factory
+from .logging_config import configure_logging
+from .models import CoverageRecord, HazardRecord, Observation, RegionalAdvisoryResponse, RoadSegmentResponse, StaticAdvisoryResponse, SystemStatus, TransitionRequest
+from .repository import InMemoryHazardRepository, SqlAlchemyHazardRepository
+from .security import require_admin, require_source
+from .service import HazardService
+
+logger = logging.getLogger("viashield.api")
+
+
+class LegacyEvent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    event_id: str = Field(min_length=1, max_length=128)
+    source_id: str = Field(min_length=1, max_length=128)
+    segment_id: str = Field(min_length=1, max_length=128)
+    direction: Literal["northbound", "southbound", "eastbound", "westbound", "unknown"]
+    observed_at: datetime
+    expires_at: datetime
+    evidence_status: Literal["pending", "verified", "rejected"]
+    coverage_status: Literal["known", "unknown"]
+    hazard_type: Literal["stationary_vehicle_obstruction"]
+
+
+class LegacyRecord(LegacyEvent):
+    state: Literal["pending_review", "published", "expired", "resolved"]
+
+
+class Clock:
+    def now(self) -> datetime:
+        return datetime.now(timezone.utc)
+
+
+def create_app(*, clock: Clock | None = None, repository=None, settings: Settings | None = None) -> FastAPI:
+    configure_logging()
+    app = FastAPI(title="ViaShield Backend", version="0.2.0", description="Privacy-first synthetic hazard backend")
+    app_settings = settings or Settings.from_env()
+    app_clock = clock or Clock()
+    if repository is not None:
+        app_repository = repository
+    elif app_settings.storage_mode == "postgres":
+        app_repository = SqlAlchemyHazardRepository(create_session_factory())
+    else:
+        app_repository = InMemoryHazardRepository()
+    allowed_sources = {"synthetic-camera-1"}
+    assurance = SafetyAssuranceEngine(app_settings, app_repository, allowed_sources)
+    service = HazardService(app_repository, assurance, app_clock)
+    legacy_events: dict[str, LegacyRecord] = {}
+
+    def source_dependency(x_source_token: str | None = Header(default=None)) -> str:
+        return require_source(app_settings, x_source_token)
+
+    def admin_dependency(x_admin_token: str | None = Header(default=None), x_role: str | None = Header(default=None)) -> str:
+        return require_admin(app_settings, x_admin_token, x_role)
+
+    @app.middleware("http")
+    async def request_limits(request: Request, call_next):
+        content_length = request.headers.get("content-length")
+        if content_length and int(content_length) > app_settings.max_request_bytes:
+            return JSONResponse(status_code=413, content={"detail": "request too large"})
+        response = await call_next(request)
+        return response
+
+    @app.exception_handler(ValueError)
+    async def value_error_handler(_: Request, exc: ValueError):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/ready")
+    def ready() -> dict[str, str]:
+        return {"status": "ready", "storage": "in_memory"}
+
+    @app.post("/events", response_model=LegacyRecord, status_code=status.HTTP_201_CREATED)
+    def legacy_ingest(event: LegacyEvent, _: str = Depends(source_dependency)) -> LegacyRecord:
+        now = app_clock.now().astimezone(timezone.utc)
+        observed_at = event.observed_at.astimezone(timezone.utc) if event.observed_at.tzinfo else event.observed_at
+        expires_at = event.expires_at.astimezone(timezone.utc) if event.expires_at.tzinfo else event.expires_at
+        if expires_at <= observed_at or expires_at <= now or observed_at > now + timedelta(minutes=5) or observed_at < now - timedelta(hours=24):
+            raise HTTPException(status_code=422, detail="stale or invalid event window")
+        if event.evidence_status == "rejected":
+            raise HTTPException(status_code=422, detail="rejected evidence cannot be ingested")
+        if event.event_id in legacy_events:
+            raise HTTPException(status_code=409, detail="duplicate event_id")
+        values = event.model_dump()
+        values.update(observed_at=observed_at, expires_at=expires_at, state="published" if event.evidence_status == "verified" and event.coverage_status == "known" else "pending_review")
+        record = LegacyRecord(**values)
+        legacy_events[event.event_id] = record
+        return record
+
+    @app.get("/advisories", response_model=list[LegacyRecord])
+    def legacy_advisories() -> list[LegacyRecord]:
+        now = app_clock.now().astimezone(timezone.utc)
+        return [event for event in legacy_events.values() if event.state == "published" and event.expires_at > now]
+
+    @app.post("/api/v1/observations", response_model=HazardRecord, status_code=status.HTTP_201_CREATED)
+    def ingest(observation: Observation, _: str = Depends(source_dependency)):
+        if observation.source_id not in allowed_sources:
+            raise HTTPException(status_code=403, detail="source is not authorized")
+        try:
+            return service.ingest(observation)
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @app.get("/api/v1/hazards", response_model=list[HazardRecord])
+    def hazards() -> list[HazardRecord]:
+        return [hazard for hazard in service.list_hazards() if hazard is not None]
+
+    @app.get("/api/v1/hazards/{hazard_id}", response_model=HazardRecord)
+    def hazard(hazard_id: str) -> HazardRecord:
+        value = service.get(hazard_id)
+        if value is None:
+            raise HTTPException(status_code=404, detail="hazard not found")
+        return value
+
+    @app.get("/api/v1/advisories", response_model=list[HazardRecord])
+    def advisories() -> list[HazardRecord]:
+        return service.advisories()
+
+    @app.get("/api/v1/coverage", response_model=list[CoverageRecord])
+    def coverage() -> list[CoverageRecord]:
+        return app_repository.coverage()
+
+    def require_database_reader():
+        if not hasattr(app_repository, "road_segments"):
+            raise HTTPException(status_code=503, detail="geospatial database unavailable")
+        return app_repository
+
+    @app.get("/api/v1/road-segments", response_model=list[RoadSegmentResponse])
+    def road_segments():
+        return require_database_reader().road_segments()
+
+    @app.get("/api/v1/road-segments/{segment_id}", response_model=RoadSegmentResponse)
+    def road_segment(segment_id: str):
+        value = require_database_reader().road_segment(segment_id)
+        if value is None:
+            raise HTTPException(status_code=404, detail="road segment not found")
+        return value
+
+    @app.get("/api/v1/regions")
+    def regions():
+        return require_database_reader().regions()
+
+    @app.get("/api/v1/regions/{region_id}/advisories", response_model=list[RegionalAdvisoryResponse])
+    def regional_advisories(region_id: str):
+        return require_database_reader().regional_advisories(region_id)
+
+    @app.get("/api/v1/regions/{region_id}/coverage", response_model=list[CoverageRecord])
+    def regional_coverage(region_id: str):
+        return require_database_reader().coverage_for_region(region_id)
+
+    @app.get("/api/v1/static-advisories", response_model=list[StaticAdvisoryResponse])
+    def static_advisories():
+        return require_database_reader().static_advisories()
+
+    @app.post("/api/v1/hazards/{hazard_id}/verify", response_model=HazardRecord)
+    def verify(hazard_id: str, request: TransitionRequest, role: str = Depends(admin_dependency)):
+        try:
+            return service.verify(hazard_id, request, role)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="hazard not found") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @app.post("/api/v1/hazards/{hazard_id}/resolve", response_model=HazardRecord)
+    def resolve(hazard_id: str, request: TransitionRequest, role: str = Depends(admin_dependency)):
+        try:
+            return service.resolve(hazard_id, request, role)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="hazard not found") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @app.get("/api/v1/system/status", response_model=SystemStatus)
+    def system_status() -> SystemStatus:
+        return SystemStatus(service="viashield", status="operational", storage=app_settings.storage_mode, privacy_mode="road_level_only", synthetic_data_only=True)
+
+    return app
+
+
+app = create_app()

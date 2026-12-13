@@ -1,0 +1,43 @@
+{
+  "models": [
+    {
+      "name": "yolox-s",
+      "path": "models/yolox_s.onnx",
+      "version": "YOLOX release 0.1.1rc0",
+      "source": "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_s.onnx",
+      "sha256": "C5C2D13E59AE883E6AF3B45DAEA64AF4833A4951C92D116EC270D9DDBE998063",
+      "size_bytes": 35858002,
+      "download_date": "2026-12-12",
+      "format": "onnx",
+      "input": [1, 3, 640, 640],
+      "provider": "CPUExecutionProvider",
+      "classes": "COCO 80 classes; RoadSentinel uses car, truck, bus, motorcycle, bicycle, person",
+      "license": "Apache-2.0 implementation; checkpoint redistribution terms require separate verification",
+      "status": "approved-local-benchmark"
+    },
+    {
+      "name": "yolox-nano-tiny-small-pytorch",
+      "path": "models/yolox_nano.pth, models/yolox_tiny.pth, models/yolox_s.pth",
+      "version": "YOLOX release 0.1.1rc0",
+      "source": "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/",
+      "download_date": "2026-12-12",
+      "format": "pytorch-checkpoint",
+      "provider": "not-runnable-without-export",
+      "license": "Checkpoint redistribution terms require separate verification",
+      "status": "downloaded-not-executed"
+    },
+    {
+      "name": "rf-detr-nano",
+      "path": "models/rf-detr-nano-model.safetensors",
+      "version": "Roboflow HF model page",
+      "source": "https://huggingface.co/Roboflow/rf-detr-nano",
+      "sha256": "497B1DBCC8F9D115B806FB82D140D7E22E5B5C3FBA45ABEFEF39DD4F99C1F737",
+      "size_bytes": 121926336,
+      "download_date": "2026-12-12",
+      "format": "safetensors",
+      "provider": "not-runnable-natively-without-pytorch",
+      "license": "Apache-2.0 model card; verify artifact terms before redistribution",
+      "status": "downloaded-not-executed"
+    }
+  ]
+}
