@@ -15,11 +15,22 @@ class Settings:
     maximum_validity_seconds: int = 24 * 60 * 60
     shadow_mode: bool = False
 
+    @staticmethod
+    def _is_placeholder(value: str) -> bool:
+        lowered = value.strip().lower()
+        return not lowered or lowered.startswith("replace-with-") or lowered in {"change-me", "local-synthetic-source", "local-synthetic-admin"}
+
     @classmethod
     def from_env(cls) -> "Settings":
-        return cls(
+        settings = cls(
             storage_mode=os.getenv("VIASHIELD_STORAGE", cls.storage_mode),
             source_token=os.getenv("VIASHIELD_SOURCE_TOKEN", os.getenv("ROADSENTINEL_SOURCE_TOKEN", cls.source_token)),
             admin_token=os.getenv("VIASHIELD_ADMIN_TOKEN", cls.admin_token),
             shadow_mode=os.getenv("VIASHIELD_SHADOW_MODE", "false").lower() == "true",
         )
+        synthetic_only = os.getenv("VIASHIELD_SYNTHETIC_DATA_ONLY", "true").lower() == "true"
+        if not synthetic_only and (cls._is_placeholder(settings.source_token) or cls._is_placeholder(settings.admin_token)):
+            raise RuntimeError("non-synthetic mode requires non-placeholder source and admin tokens")
+        if settings.storage_mode == "postgres" and cls._is_placeholder(os.getenv("VIASHIELD_DATABASE_URL", "")):
+            raise RuntimeError("postgres mode requires an explicit database URL")
+        return settings

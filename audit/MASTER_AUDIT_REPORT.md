@@ -8,17 +8,17 @@ ViaShield is a substantial local prototype with a modular backend, assurance eng
 
 ## Highest-priority findings
 
-- YOLOX-S blank-frame output produced 31,843 detections; post-processing/export compatibility is unverified.
+- YOLOX-S blank-frame output originally produced 31,843 detections; the double-sigmoid post-processing defect is now fixed and regression-tested.
 - Docker/PostGIS integration cannot be reproduced because the daemon is unavailable.
 - Android test rerun is blocked by Gradle download permissions and there is no connected device.
-- Dashboard dependency audit is incomplete because the lockfile is absent.
+- Dashboard dependency audit is incomplete because the registry advisory endpoint failed.
 - Accuracy, false alerts/camera-hour, memory, QNN and field reliability are unmeasured.
 - Development default secrets and static-token controls require production fail-closed handling.
 - YOLOX checkpoint weight terms remain unresolved; local ignored binaries are not reproducible from Git.
 
 ## Validated current evidence
 
-Python regression: 60 passed with one deprecation warning. Dashboard tests: 4 passed. Dashboard build: passed with chunk warning. Backend loopback smoke: passed. Phase 11 experiment and Phase 13 finance scripts run with PYTHONPATH=. and explicitly label outputs synthetic/illustrative.
+Python regression before remediation: 60 passed with one deprecation warning. Focused remediation regression: 9 passed. Dashboard tests: 4 passed. Dashboard build: passed with chunk warning. Backend loopback smoke: passed. Fixed YOLOX-S blank-frame run: zero detections, 84.83 ms median and 11.79 FPS; accuracy remains unmeasured. Phase 11 experiment and Phase 13 finance scripts run with PYTHONPATH=. and explicitly label outputs synthetic/illustrative.
 
 ## Decision
 

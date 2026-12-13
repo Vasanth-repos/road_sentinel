@@ -63,8 +63,8 @@ class YoloXOnnxDetector:
         stride = np.concatenate(strides).astype(np.float32)
         outputs[:, :2] = (outputs[:, :2] + grid) * stride
         outputs[:, 2:4] = np.exp(outputs[:, 2:4]) * stride
-        objectness = 1 / (1 + np.exp(-outputs[:, 4]))
-        class_scores = 1 / (1 + np.exp(-outputs[:, 5:]))
+        objectness = outputs[:, 4].clip(0.0, 1.0)
+        class_scores = outputs[:, 5:].clip(0.0, 1.0)
         boxes = np.column_stack((outputs[:, 0] - outputs[:, 2] / 2, outputs[:, 1] - outputs[:, 3] / 2, outputs[:, 0] + outputs[:, 2] / 2, outputs[:, 1] + outputs[:, 3] / 2))
         scale, pad_x, pad_y = prepared.scale, prepared.pad_x, prepared.pad_y
         boxes[:, [0, 2]] = (boxes[:, [0, 2]] - pad_x) / scale

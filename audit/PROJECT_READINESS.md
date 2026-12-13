@@ -6,5 +6,5 @@ Ready for: local synthetic backend and dashboard demonstration, source review, a
 
 Not ready for: public advisories, live CCTV, real user GPS, production database, NPU claims, mobile acceptance, model selection, field safety claims, commercial validation or government deployment.
 
-Blocking evidence: AI post-processing anomaly, unavailable PostGIS runtime, incomplete Android rerun, absent npm lockfile audit, no ground-truth accuracy, unresolved model-weight licensing and unapproved operational gates.
+Blocking evidence: unavailable PostGIS runtime, incomplete Android rerun, failed registry advisory audit, no ground-truth accuracy, unresolved model-weight licensing and unapproved operational gates. The YOLOX double-sigmoid defect is fixed and covered by focused regression, but real-scene validation remains open.
 

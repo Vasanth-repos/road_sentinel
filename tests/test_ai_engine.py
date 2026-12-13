@@ -30,6 +30,12 @@ def test_yolox_s_onnx_detector_runs_on_synthetic_frame() -> None:
     assert result.inference_ms >= 0
 
 
+def test_yolox_s_blank_frame_does_not_publish_background_detections() -> None:
+    detector = YoloXOnnxDetector("models/yolox_s.onnx")
+    result = detector.detect(np.zeros((640, 640, 3), dtype=np.uint8))
+    assert result.detections == ()
+
+
 def test_runtime_rejects_missing_model() -> None:
     with pytest.raises(FileNotFoundError):
         OnnxRuntime("models/missing.onnx")

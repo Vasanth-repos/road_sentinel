@@ -9,6 +9,9 @@ Current evidence collected on 2026-12-13:
 - Android gradlew.bat testDebugUnitTest: blocked downloading Gradle 8.9 (SocketException: Permission denied).
 - npm.cmd audit --omit=dev: blocked because no lockfile is present.
 - Phase 11 and financial scripts passed when run with PYTHONPATH=.; outputs remain synthetic/illustrative.
+- Focused AI/config regression after remediation: 9 passed.
+- Fixed YOLOX-S blank-frame benchmark: 0 detections, 84.83 ms median, 88.98 ms P95, 11.79 FPS; accuracy remains unmeasured.
+- Dashboard npm audit reached the registry but the advisory endpoint failed in this environment; the reviewed dashboard lockfile is present.
 
 The Android prior result recorded in project documentation is historical evidence and was not reproduced in the current environment.
 

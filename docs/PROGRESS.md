@@ -164,3 +164,17 @@ Phase 2 backend foundation is complete for review. Thresholds and safety behavio
 - Added dependency-free financial model with CSV, JSON and editable XLSX export; default model outputs are explicitly illustrative: TAM example ₹180,000,000, SAM example ₹18,000,000, SOM example ₹1,800,000 and break-even example 30 sites.
 - Financial model tests: 3 passed. Full regression after Phase 13 changes must be rerun before milestone closure.
 - No company registered, tender/funding application submitted, investor/customer contacted, contract signed or financial commitment made.
+
+## 2026-12-13 — Audit remediation
+
+- Fixed YOLOX ONNX score decoding: the export already applies sigmoid to objectness/class scores, so the adapter no longer applies sigmoid twice.
+- Added blank-frame regression coverage and fail-closed environment validation for non-synthetic placeholder credentials and implicit Postgres URLs.
+- Focused result: 9 tests passed. Repeat YOLOX-S CPU benchmark returned zero blank-frame detections, 84.83 ms median, 88.98 ms P95 and 11.79 FPS; accuracy remains unmeasured.
+- Remaining blockers: Docker/PostGIS, Android Gradle/device validation, registry dependency advisory service, ground-truth AI evaluation, model-weight licensing and deployment approval gates.
+
+## 2026-12-13 — Chennai data pack
+
+- Downloaded public GCC GIS road geometry (2,000 queried features) and GCC ward boundaries (200 polygons) as local WGS84 GeoJSON for map display, ward/zone segmentation and future road association.
+- Downloaded the official Tamil Nadu road-and-transport statistical handbook PDF and added only aggregate Chennai/Thiruvallur accident figures; no person-level accident records were collected.
+- Added source, provenance, reuse-permission and asset-availability registers. Exact Chennai CCTV counts/locations and digital-board inventory remain unverified and are not fabricated.
+- Existing local YOLOX Nano/Tiny/Small and RF-DETR Nano artifacts remain benchmark-only; no new restricted datasets or raw video was downloaded.
