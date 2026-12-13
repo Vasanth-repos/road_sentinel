@@ -118,6 +118,25 @@ Phase 11 adds a verified-source evidence register, competitive/prior-art review,
 
 The current results are synthetic fixture evidence only. No patentability, freedom-to-operate, world-first claim, publication acceptance or field safety claim is made. See `docs/NOVELTY_VALIDATION.md`, `docs/PATENT_FEASIBILITY.md` and `docs/RESEARCH_PAPER_DRAFT.md`.
 
+## Phase 12 institutional collaboration preparation
+
+Phase 12 adds official-source stakeholder and funding registers, authority mapping, academic/industry collaboration packages, executive brief, pilot proposal, permission/outreach drafts, RACI and risk documents, plus a local-only registry module. No organization has been contacted, no partnership or endorsement exists, and no application has been submitted. Run its focused tests with:
+
+```powershell
+& '.\.venv\Scripts\python.exe' -m pytest tests\test_collaboration_registry.py -q
+```
+
+## Phase 13 business and commercialization preparation
+
+Phase 13 adds transparent India/Tamil Nadu market research, customer segments, illustrative TAM/SAM/SOM, business model canvas, product packages, revenue/pricing hypotheses, unit economics, procurement strategy, funding/company/IP risks, investor outline and ethical commercialization policy. The dependency-free financial model exports `business/financial_model.xlsx`, CSV and JSON outputs:
+
+```powershell
+& '.\.venv\Scripts\python.exe' -m scripts.run_financial_model
+& '.\.venv\Scripts\python.exe' -m pytest tests\test_financial_model.py -q
+```
+
+All financial values are assumptions, not actual revenue, customers, pricing validation or market size. No company registration, tender, funding application, investor contact or financial commitment has occurred.
+
 ## Phase 4 CPU baseline
 
 ONNX Runtime CPU is installed for ARM64. Run the verified YOLOX-S baseline with:

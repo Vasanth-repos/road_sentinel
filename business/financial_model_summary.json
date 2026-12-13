@@ -1,0 +1,81 @@
+{
+  "data_kind": "illustrative assumptions; not actual business data",
+  "tam_example": 180000000.0,
+  "sam_example": 18000000.0,
+  "som_example": 1800000.0,
+  "break_even_sites": 30.0,
+  "five_year": [
+    {
+      "year": 1.0,
+      "new_sites": 2.0,
+      "active_sites": 2.0,
+      "revenue": 540000.0,
+      "variable_cost": 120000.0,
+      "fixed_opex": 3600000.0,
+      "gross_profit": 420000.0,
+      "operating_profit": -3180000.0,
+      "cash_collected": 270000.0
+    },
+    {
+      "year": 2.0,
+      "new_sites": 5.0,
+      "active_sites": 6.7,
+      "revenue": 1656000.0,
+      "variable_cost": 402000.0,
+      "fixed_opex": 4320000.0,
+      "gross_profit": 1254000.0,
+      "operating_profit": -3066000.0,
+      "cash_collected": 1098000.0
+    },
+    {
+      "year": 3.0,
+      "new_sites": 10.0,
+      "active_sites": 15.695,
+      "revenue": 3725100.0,
+      "variable_cost": 941700.0,
+      "fixed_opex": 5184000.0,
+      "gross_profit": 2783400.0,
+      "operating_profit": -2400600.0,
+      "cash_collected": 2690550.0
+    },
+    {
+      "year": 4.0,
+      "new_sites": 20.0,
+      "active_sites": 33.34075,
+      "revenue": 7801335.0,
+      "variable_cost": 2000445.0,
+      "fixed_opex": 6220799.999999999,
+      "gross_profit": 5800890.0,
+      "operating_profit": -419909.99999999907,
+      "cash_collected": 5763217.5
+    },
+    {
+      "year": 5.0,
+      "new_sites": 35.0,
+      "active_sites": 63.339637499999995,
+      "revenue": 14551134.75,
+      "variable_cost": 3800378.2499999995,
+      "fixed_opex": 7464960.0,
+      "gross_profit": 10750756.5,
+      "operating_profit": 3285796.5,
+      "cash_collected": 11176234.875
+    }
+  ],
+  "sensitivity": [
+    {
+      "price_multiplier": 0.8,
+      "first_year_operating_profit": -3252000.0,
+      "break_even_sites": 42.857142857142854
+    },
+    {
+      "price_multiplier": 1.0,
+      "first_year_operating_profit": -3180000.0,
+      "break_even_sites": 30.0
+    },
+    {
+      "price_multiplier": 1.2,
+      "first_year_operating_profit": -3108000.0,
+      "break_even_sites": 23.076923076923077
+    }
+  ]
+}

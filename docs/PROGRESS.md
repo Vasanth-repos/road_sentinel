@@ -146,3 +146,21 @@ Phase 2 backend foundation is complete for review. Thresholds and safety behavio
 - Actual ablation result: removing verification produced 3 false positives versus 0 in the full fixture; other removed checks produced 1 false positive. Results are fixture-specific.
 - Phase 11 research tests: 2 passed; full Python regression after research changes: 55 passed, 1 existing Starlette/httpx warning. Research evidence JSON parsed successfully.
 - No patent filing, public publication, external stakeholder contact, restricted dataset download or public deployment performed.
+
+## 2026-12-13 — Phase 12 collaboration preparation
+
+- Researched official stakeholder/ecosystem sources for NHAI, MoRTH, Tamil Nadu highways/maintenance portals, IIT Madras CoERS/Urban Transport, iTNT Hub, Startup India, MeitY Startup Hub and Atal Innovation Mission.
+- Added local machine-readable stakeholder and funding registers using institutional URLs only; no private personal contacts were collected.
+- Added local-only collaboration registry with duplicate protection, status/permission/follow-up tracking, persistence and export tests. It is not exposed through public Road Sentinel APIs.
+- Added institutional portfolio, executive brief, pilot proposal/packages, permission and outreach drafts, meeting framework, agreement/data governance drafts, RACI, budget, risks and 90-day roadmap.
+- No organization contacted, application submitted, partnership claimed, hardware purchased or infrastructure accessed.
+- Phase 12 focused registry tests must be run before milestone closure; collaboration remains awaiting user approval.
+
+## 2026-12-13 — Phase 13 business preparation
+
+- Audited product/commercial readiness: prototype and synthetic software evidence are available; field validation, customer demand, procurement eligibility, licensing clearance and production deployment remain pending.
+- Researched official market/procurement sources including NHAI ATMS, World Bank road-safety context, CPPP, GeM and Tamil Nadu e-procurement guidance. No Road Sentinel-specific market size, customer count, pricing or willingness-to-pay was invented.
+- Added market/customer segmentation, ICP, illustrative TAM/SAM/SOM, business canvas, product packaging, revenue/pricing, cost/unit economics, procurement, GTM, pilot conversion, ROI, funding, company/IP, contracts/SLOs, investor and ethical-commercialization documents.
+- Added dependency-free financial model with CSV, JSON and editable XLSX export; default model outputs are explicitly illustrative: TAM example ₹180,000,000, SAM example ₹18,000,000, SOM example ₹1,800,000 and break-even example 30 sites.
+- Financial model tests: 3 passed. Full regression after Phase 13 changes must be rerun before milestone closure.
+- No company registered, tender/funding application submitted, investor/customer contacted, contract signed or financial commitment made.

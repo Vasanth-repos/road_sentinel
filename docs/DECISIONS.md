@@ -67,3 +67,11 @@ Add backend-enforced shadow mode, scoped emergency-stop controls, explicit rollb
 ## 2026-12-13 — Phase 11 evidence boundary
 
 Treat stopped-vehicle detection, edge analytics, map matching, tracking and anonymous speed feedback as established prior-art domains. Pursue only measurable system-level hypotheses around assurance-gated publication and privacy-filtered road metadata. Synthetic experiment outputs are labeled as such; no novelty, patentability, freedom-to-operate or world-first claim is permitted without qualified professional review and independent evidence.
+
+## 2026-12-13 — Phase 12 outreach boundary
+
+Prepare official-source stakeholder registers, draft collaboration materials and a local-only status registry. Do not contact organizations, submit applications, sign agreements, share confidential invention details or access infrastructure without explicit user approval and applicable institutional/legal review.
+
+## 2026-12-13 — Phase 13 commercialization boundary
+
+Use software licensing, integration and support as the only permitted revenue hypotheses; never monetize personal mobility, identity, enforcement or safety priority. Keep financial models assumption-driven and separate from safety services. No market size, price, customer demand, revenue, valuation or commercial viability is considered validated without customer/procurement evidence.

@@ -1,0 +1,3 @@
+# Institutional project portfolio
+
+Road Sentinel — **Prevent Before Impact** — is a privacy-first road-hazard research prototype. Implemented: FastAPI assurance backend, synthetic stationary-obstruction pipeline, Android/dashboard prototypes, signboard simulator, shadow controls and research harness. Verified in software: 55 Python tests plus prior dashboard/signboard/Android tests. Simulated: all AI, dashboard, lifecycle and speed flows. Field validation pending: cameras, radar, road calibration, independent ground truth, human factors and permissions. No government approval, partnership, accident reduction or production readiness is claimed.
