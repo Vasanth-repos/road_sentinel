@@ -12,6 +12,6 @@ def require_source(settings: Settings, x_source_token: str | None = Header(defau
 
 
 def require_admin(settings: Settings, x_admin_token: str | None = Header(default=None), x_role: str | None = Header(default=None)) -> str:
-    if not x_admin_token or x_admin_token != settings.admin_token or x_role not in {"verifier", "investigator"}:
+    if not x_admin_token or x_admin_token != settings.admin_token or x_role not in {"verifier", "investigator", "system_administrator", "traffic_authority_operator", "maintenance_coordinator", "safety_analyst", "auditor"}:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="authorized role required")
     return x_role

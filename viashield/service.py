@@ -45,8 +45,10 @@ class HazardService:
         if hazard.lifecycle_status == HazardLifecycle.detected:
             hazard = transition(hazard, HazardLifecycle.pending_verification, action=request.reason, actor_role=actor_role, now=self.clock.now())
         hazard = transition(hazard, HazardLifecycle.verified, action=request.reason, actor_role=actor_role, now=self.clock.now())
-        decision = self.assurance.evaluate(hazard, self.clock.now())
-        return self.repository.update(hazard.model_copy(update={"verification_status": VerificationStatus.verified, "verification_at": self.clock.now(), "assurance": decision}))
+        verified_at = self.clock.now()
+        verified_hazard = hazard.model_copy(update={"verification_status": VerificationStatus.verified, "verification_at": verified_at})
+        decision = self.assurance.evaluate(verified_hazard, verified_at, check_duplicate=False)
+        return self.repository.update(verified_hazard.model_copy(update={"assurance": decision}))
 
     def resolve(self, hazard_id: str, request: TransitionRequest, actor_role: str) -> HazardRecord:
         hazard = self.get(hazard_id)

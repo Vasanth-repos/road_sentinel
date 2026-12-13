@@ -39,6 +39,85 @@ docker compose up -d postgis
 
 The current host has WSL 2 and a valid Compose file, but Docker's Linux daemon is not yet reachable. Do not claim database acceptance until `docker info`, container health, migration execution and persistence-after-restart tests pass.
 
+## Phase 5 local AI prototype
+
+Phase 5 adds a local stationary-obstruction reasoning pipeline using the existing YOLOX-S ONNX/CPU detector interface, temporary camera-local tracking, calibrated road zones, elapsed-time motion and conservative traffic reasoning. Synthetic smoke execution:
+
+```powershell
+& '.\.venv\Scripts\python.exe' -m scripts.run_synthetic_pipeline
+& '.\.venv\Scripts\python.exe' -m pytest tests\test_phase5.py tests\test_ai_engine.py tests\test_ai_tracking.py -q
+```
+
+This remains an experimental prototype with no field validation, public warnings, live CCTV, identity recognition, speed estimation or automatic enforcement. See `docs/HAZARD_DETECTION_ENGINE.md` and `docs/KNOWN_LIMITATIONS.md`.
+
+## Phase 6 Android prototype
+
+The native Kotlin/Compose prototype is in `mobile_app/`. It includes onboarding, home, local safety map surface, advisory list/details, privacy/settings, minimal driving mode, Room metadata cache, Retrofit/OkHttp boundary and local simulation. It requests no background location permission and does not upload GPS coordinates. Build requires Android Studio/Gradle access:
+
+```powershell
+cd mobile_app
+.\gradlew.bat assembleDebug
+.\gradlew.bat testDebugUnitTest
+```
+
+The current machine has JDK 17, Android SDK, ADB and a project-local Gradle 8.9 wrapper. Debug APK and unit tests pass; no emulator or connected device is available, so device/UI acceptance is explicitly pending.
+
+## Phase 7 authority dashboard
+
+The React/TypeScript authority prototype is in `dashboard/`. It provides backend-authenticated overview, verification queue, MapLibre local road view, maintenance tasks, coverage, analytics and restricted audit views. It does not expose raw CCTV, vehicle identity, GPS history or frontend-only authorization.
+
+```powershell
+cd dashboard
+npm.cmd install
+npm.cmd run build
+npm.cmd run dev -- --host 127.0.0.1
+```
+
+Run the backend separately on `127.0.0.1:8000`. Enter the configured `VIASHIELD_ADMIN_TOKEN` and an authorized role in the dashboard. Dashboard values are synthetic/in-memory unless PostGIS-backed APIs are available; no government adoption or production readiness is implied.
+
+## Phase 8 anonymous speed feedback simulator
+
+The software-only signboard module is in `signboard/` and the browser simulator is available from the dashboard at `?tab=Signboard%20simulator` after login. It uses deterministic synthetic speed measurements, verified speed-limit records, uncertainty-aware classification, target-attribution safeguards, allowlisted messages and blank safe states. It does not connect to radar hardware, enforce speed limits, identify vehicles or publish driver warnings.
+
+```powershell
+& '.\.venv\Scripts\python.exe' -m pytest tests\test_signboard.py -q
+cd dashboard
+npm.cmd run build
+```
+
+## Phase 9 end-to-end demo
+
+The controlled integration runner is `scripts/run_phase9_demo.py`. It executes synthetic AI hazard ingestion, authorized verification, advisory publication, maintenance task update, authorized resolution/withdrawal and aggregate-only signboard analytics:
+
+```powershell
+& '.\.venv\Scripts\python.exe' -m scripts.run_phase9_demo
+```
+
+Convenience scripts are in `scripts/`: `setup.ps1`, `start.ps1`, `stop.ps1`, `check_health.ps1`, `test.ps1`, `start_demo.ps1` and `reset_demo.ps1`. Reset only removes local `.demo` logs/PIDs; it does not reset a database.
+
+Phase 9 is a development/hackathon prototype. Docker/PostGIS, real devices, radar, approved field footage, browser automation and public deployment remain blocked or deferred.
+
+## Phase 10 controlled pilot readiness
+
+Phase 10 adds software-side readiness controls only: backend-enforced shadow mode, scoped emergency stop, rollback metadata, mandatory deployment gates, deterministic validation helpers and field/laboratory/pilot protocols. Run the focused controls and validation tests with:
+
+```powershell
+& '.\.venv\Scripts\python.exe' -m pytest tests\test_phase10_controls.py tests\test_phase10_validation.py -q
+```
+
+The final readiness decision is **NO-GO for public deployment**. See `docs/DEPLOYMENT_READINESS.md` and `docs/PILOT_MASTER_PLAN.md`. No field data collection, hardware purchase, authority contact, public warning or external deployment is authorized by this phase.
+
+## Phase 11 research and novelty validation
+
+Phase 11 adds a verified-source evidence register, competitive/prior-art review, seven novelty-candidate assessments, a synthetic comparative benchmark and an assurance ablation runner. Execute:
+
+```powershell
+& '.\.venv\Scripts\python.exe' -m scripts.run_phase11_experiments
+& '.\.venv\Scripts\python.exe' -m pytest tests\test_phase11_research.py -q
+```
+
+The current results are synthetic fixture evidence only. No patentability, freedom-to-operate, world-first claim, publication acceptance or field safety claim is made. See `docs/NOVELTY_VALIDATION.md`, `docs/PATENT_FEASIBILITY.md` and `docs/RESEARCH_PAPER_DRAFT.md`.
+
 ## Phase 4 CPU baseline
 
 ONNX Runtime CPU is installed for ARM64. Run the verified YOLOX-S baseline with:

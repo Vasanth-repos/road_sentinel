@@ -1,0 +1,48 @@
+from fastapi.testclient import TestClient
+
+from app import create_app
+
+
+def client() -> TestClient:
+    return TestClient(create_app())
+
+
+def headers(role: str) -> dict[str, str]:
+    return {"X-Admin-Token": "local-synthetic-admin", "X-Role": role}
+
+
+def test_dashboard_rejects_missing_authorization() -> None:
+    response = client().get("/api/v1/dashboard/summary")
+    assert response.status_code == 403
+
+
+def test_dashboard_summary_is_authorized_and_synthetic_labelled() -> None:
+    response = client().get("/api/v1/dashboard/summary", headers=headers("safety_analyst"))
+    assert response.status_code == 200
+    assert response.json()["synthetic_data"] is True
+    assert "data_freshness" in response.json()
+
+
+def test_maintenance_task_role_and_audit_access() -> None:
+    app_client = client()
+    created = app_client.post("/api/v1/dashboard/tasks", headers=headers("maintenance_coordinator"), json={"hazard_id": "hazard-1", "road_segment_id": "segment-1", "category": "field_inspection"})
+    assert created.status_code == 201
+    task_id = created.json()["task_id"]
+    forbidden = app_client.patch(f"/api/v1/dashboard/tasks/{task_id}", headers=headers("safety_analyst"), json={"state": "acknowledged", "progress_note": "reviewed"})
+    assert forbidden.status_code == 403
+    updated = app_client.patch(f"/api/v1/dashboard/tasks/{task_id}", headers=headers("maintenance_coordinator"), json={"state": "under_investigation", "progress_note": "team acknowledged"})
+    assert updated.status_code == 200
+    audit = app_client.get("/api/v1/dashboard/audit", headers=headers("auditor"))
+    assert audit.status_code == 200
+    assert audit.json()[0]["action_type"] == "task_created"
+
+
+def test_speed_aggregate_stores_counts_without_individual_measurements() -> None:
+    app_client = client()
+    response = app_client.post("/api/v1/signboard/aggregates", headers={"X-Source-Token": "local-synthetic-source"}, json={"source_id": "synthetic-signboard-sensor", "outcome": "above_verified_speed_limit", "synthetic": True})
+    assert response.status_code == 202
+    summary = app_client.get("/api/v1/dashboard/speed-analytics", headers=headers("safety_analyst"))
+    assert summary.status_code == 200
+    assert summary.json()["above_limit"] == 1
+    assert "measurement_id" not in summary.text
+

@@ -8,3 +8,13 @@ models/*
 !models/registry.json
 benchmark_results*.json
 setup/*.exe
+mobile_app/.gradle-dist/
+mobile_app/.gradle/
+mobile_app/**/build/
+mobile_app/.idea/
+RoadSentinel-debug.apk
+dashboard/node_modules/
+dashboard/dist/
+dashboard/*.tsbuildinfo
+mobile_app/.kotlin/
+.demo/

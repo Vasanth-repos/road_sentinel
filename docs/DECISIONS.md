@@ -35,3 +35,35 @@ Use PostgreSQL/PostGIS through an ARM64 Linux container and SQLAlchemy/Alembic. 
 ## 2026-12-13 — Phase 4 CPU baseline
 
 Use ONNX Runtime CPU first. Do not select a model from an unlabeled synthetic latency run. The verified YOLOX-S artifact is a pipeline baseline only; its measured latency is not suitable evidence for real-time deployment and no accuracy claim is made.
+
+## 2026-12-13 — Phase 5 pipeline boundary
+
+Use YOLOX-S through the existing model-neutral detector interface and CPU ONNX Runtime as the initial local prototype. Keep video, calibration, tracking, motion, traffic context, reasoning and privacy export as replaceable modules. Do not introduce a public dashboard, mobile app, live CCTV, identity recognition, speed estimation or automatic warnings.
+
+## 2026-12-13 — Mobile privacy boundary
+
+Implement the Android prototype with foreground-only location permission, short-lived in-memory location values, local relevance decisions and bounded Room advisory metadata. Backend publication eligibility remains authoritative. Do not add background location, GPS uploads, analytics, advertising, account requirements or public driving warnings. Mark APK/device acceptance blocked until Gradle and a test device are available.
+
+## 2026-12-13 — Authority dashboard boundary
+
+Use a React/TypeScript/Vite dashboard with backend-enforced prototype roles and bounded polling. Keep task management separate from hazard lifecycle, use MapLibre only with local/synthetic road geometry initially, and label all in-memory values synthetic. Do not expose raw CCTV, vehicle identities, personal GPS or frontend-only authorization.
+
+## 2026-12-13 — Speed signboard boundary
+
+Implement Phase 8 as a local software simulator only. Use verified direction-specific speed limits, uncertainty intervals, target-attribution safeguards and allowlisted advisory messages. Unknown limits, stale/ambiguous measurements, invalid calibration, unavailable sensors and controller failures fail closed. Physical radar and roadside deployment require separate calibration, human-factors, authority and regulatory approval.
+
+## 2026-12-13 — Phase 9 integration boundary
+
+Use one deterministic loopback demo runner and preserve FastAPI as the authoritative state machine. Add aggregate-only speed ingestion rather than individual speed records. Keep PostGIS, devices, radar, live footage, browser/device automation and public deployment explicitly blocked until their prerequisites are independently verified.
+
+## 2026-12-13 — Phase 5 conservative reasoning
+
+An obstruction candidate requires active-lane occupancy, valid calibration, stable tracking, elapsed stationary duration, healthy source quality and non-congestion evidence. Shoulder/legal parking and uncertain contexts are suppressed. The backend Safety Assurance Engine and authorized verification remain final publication controls.
+
+## 2026-12-13 — Phase 10 deployment safety boundary
+
+Add backend-enforced shadow mode, scoped emergency-stop controls, explicit rollback metadata and ten deployment gates. Gates default to not approved; software test success cannot authorize public-road deployment. Resume and rollback require a system administrator, and all field, hardware, legal and independent-review work remains blocked until explicit approval.
+
+## 2026-12-13 — Phase 11 evidence boundary
+
+Treat stopped-vehicle detection, edge analytics, map matching, tracking and anonymous speed feedback as established prior-art domains. Pursue only measurable system-level hypotheses around assurance-gated publication and privacy-filtered road metadata. Synthetic experiment outputs are labeled as such; no novelty, patentability, freedom-to-operate or world-first claim is permitted without qualified professional review and independent evidence.

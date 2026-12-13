@@ -10,9 +10,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .assurance import SafetyAssuranceEngine
 from .config import Settings
+from .dashboard import DashboardStore, DashboardSummary, AuditRecord, MaintenanceTask, MaintenanceTaskCreate, MaintenanceTaskUpdate, SpeedAggregateIngest, SpeedAggregateSummary
 from .database import create_session_factory
 from .logging_config import configure_logging
 from .models import CoverageRecord, HazardRecord, Observation, RegionalAdvisoryResponse, RoadSegmentResponse, StaticAdvisoryResponse, SystemStatus, TransitionRequest
+from .operations import DeploymentGateStore, GateStatusUpdate, OperationalControl, OperationalStatus, RollbackRequest, SafetyControlRequest, DeploymentGate
 from .repository import InMemoryHazardRepository, SqlAlchemyHazardRepository
 from .security import require_admin, require_source
 from .service import HazardService
@@ -58,12 +60,18 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
     assurance = SafetyAssuranceEngine(app_settings, app_repository, allowed_sources)
     service = HazardService(app_repository, assurance, app_clock)
     legacy_events: dict[str, LegacyRecord] = {}
+    dashboard_store = DashboardStore()
+    operational_control = OperationalControl(shadow_mode=app_settings.shadow_mode)
+    deployment_gates = DeploymentGateStore()
 
     def source_dependency(x_source_token: str | None = Header(default=None)) -> str:
         return require_source(app_settings, x_source_token)
 
     def admin_dependency(x_admin_token: str | None = Header(default=None), x_role: str | None = Header(default=None)) -> str:
         return require_admin(app_settings, x_admin_token, x_role)
+
+    def dashboard_dependency(role: str = Depends(admin_dependency)) -> str:
+        return role
 
     @app.middleware("http")
     async def request_limits(request: Request, call_next):
@@ -129,7 +137,7 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
 
     @app.get("/api/v1/advisories", response_model=list[HazardRecord])
     def advisories() -> list[HazardRecord]:
-        return service.advisories()
+        return [hazard for hazard in service.advisories() if operational_control.advisory_allowed(hazard.source_id, hazard.segment_id)]
 
     @app.get("/api/v1/coverage", response_model=list[CoverageRecord])
     def coverage() -> list[CoverageRecord]:
@@ -188,6 +196,108 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
     @app.get("/api/v1/system/status", response_model=SystemStatus)
     def system_status() -> SystemStatus:
         return SystemStatus(service="viashield", status="operational", storage=app_settings.storage_mode, privacy_mode="road_level_only", synthetic_data_only=True)
+
+    @app.get("/api/v1/operations/status", response_model=OperationalStatus)
+    def operations_status(role: str = Depends(dashboard_dependency)) -> OperationalStatus:
+        return operational_control.status()
+
+    @app.post("/api/v1/operations/emergency-stop", response_model=OperationalStatus)
+    def emergency_stop(request: SafetyControlRequest, role: str = Depends(admin_dependency)) -> OperationalStatus:
+        if role not in {"system_administrator", "traffic_authority_operator"}:
+            raise HTTPException(status_code=403, detail="role cannot suspend operations")
+        try:
+            return operational_control.suspend(request)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.post("/api/v1/operations/resume", response_model=OperationalStatus)
+    def resume_operations(request: SafetyControlRequest, role: str = Depends(admin_dependency)) -> OperationalStatus:
+        if role != "system_administrator":
+            raise HTTPException(status_code=403, detail="only system administrator can resume operations")
+        try:
+            return operational_control.resume(request)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.post("/api/v1/operations/rollback", response_model=OperationalStatus)
+    def rollback(request: RollbackRequest, role: str = Depends(admin_dependency)) -> OperationalStatus:
+        if role != "system_administrator":
+            raise HTTPException(status_code=403, detail="only system administrator can rollback")
+        return operational_control.rollback(request)
+
+    @app.get("/api/v1/deployment/gates", response_model=list[DeploymentGate])
+    def deployment_gates_list(role: str = Depends(dashboard_dependency)) -> list[DeploymentGate]:
+        return deployment_gates.list()
+
+    @app.post("/api/v1/deployment/gates/{gate_id}", response_model=DeploymentGate)
+    def deployment_gate_update(gate_id: str, request: GateStatusUpdate, role: str = Depends(admin_dependency)) -> DeploymentGate:
+        if role not in {"system_administrator", "safety_analyst"}:
+            raise HTTPException(status_code=403, detail="role cannot update deployment gates")
+        try:
+            return deployment_gates.update(gate_id, request)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="deployment gate not found") from exc
+
+    @app.post("/api/v1/deployment/approve")
+    def deployment_approve(role: str = Depends(admin_dependency)) -> dict[str, object]:
+        if role != "system_administrator":
+            raise HTTPException(status_code=403, detail="only system administrator can approve deployment")
+        if not deployment_gates.all_approved():
+            raise HTTPException(status_code=409, detail="all mandatory deployment gates must be verified")
+        return {"approved": True, "note": "independent safety approval is still required"}
+
+    @app.get("/api/v1/dashboard/summary", response_model=DashboardSummary)
+    def dashboard_summary(role: str = Depends(dashboard_dependency)) -> DashboardSummary:
+        hazards = service.list_hazards()
+        counts = {state.value: sum(1 for hazard in hazards if hazard and hazard.lifecycle_status == state) for state in __import__("viashield.models", fromlist=["HazardLifecycle"]).HazardLifecycle}
+        return DashboardSummary(generated_at=app_clock.now(), data_freshness="synthetic in-memory data", synthetic_data=True, counts=counts, coverage=[record.model_dump() for record in app_repository.coverage()], recent_activity=[record.model_dump() for record in dashboard_store.audit()[-10:]])
+
+    @app.get("/api/v1/dashboard/verification-queue", response_model=list[HazardRecord])
+    def verification_queue(role: str = Depends(dashboard_dependency)) -> list[HazardRecord]:
+        return [hazard for hazard in service.list_hazards() if hazard and hazard.lifecycle_status.value in {"detected", "pending_verification"}]
+
+    @app.get("/api/v1/dashboard/tasks", response_model=list[MaintenanceTask])
+    def dashboard_tasks(role: str = Depends(dashboard_dependency)) -> list[MaintenanceTask]:
+        return dashboard_store.tasks()
+
+    @app.post("/api/v1/dashboard/tasks", response_model=MaintenanceTask, status_code=status.HTTP_201_CREATED)
+    def create_dashboard_task(request: MaintenanceTaskCreate, role: str = Depends(dashboard_dependency)) -> MaintenanceTask:
+        if role not in {"traffic_authority_operator", "maintenance_coordinator", "system_administrator", "verifier", "investigator"}:
+            raise HTTPException(status_code=403, detail="role cannot create maintenance tasks")
+        task = dashboard_store.create_task(request, role)
+        dashboard_store.add_audit("task_created", role, task.task_id, "authorized dashboard action", "created")
+        return task
+
+    @app.patch("/api/v1/dashboard/tasks/{task_id}", response_model=MaintenanceTask)
+    def update_dashboard_task(task_id: str, request: MaintenanceTaskUpdate, role: str = Depends(dashboard_dependency)) -> MaintenanceTask:
+        if role not in {"maintenance_coordinator", "system_administrator", "verifier", "investigator"}:
+            raise HTTPException(status_code=403, detail="role cannot update maintenance tasks")
+        try:
+            task = dashboard_store.update_task(task_id, request, role)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="task not found") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        dashboard_store.add_audit("task_updated", role, task.task_id, request.progress_note, "updated")
+        return task
+
+    @app.get("/api/v1/dashboard/audit", response_model=list[AuditRecord])
+    def dashboard_audit(role: str = Depends(dashboard_dependency)) -> list[AuditRecord]:
+        if role not in {"auditor", "system_administrator", "safety_analyst"}:
+            raise HTTPException(status_code=403, detail="role cannot view audit records")
+        return dashboard_store.audit()
+
+    @app.post("/api/v1/signboard/aggregates", status_code=status.HTTP_202_ACCEPTED)
+    def ingest_speed_aggregate(value: SpeedAggregateIngest, _: str = Depends(source_dependency)) -> dict[str, str]:
+        if value.source_id != "synthetic-signboard-sensor":
+            raise HTTPException(status_code=403, detail="signboard source is not authorized")
+        dashboard_store.add_speed_aggregate(value.outcome)
+        return {"status": "accepted", "storage": "aggregate_only"}
+
+    @app.get("/api/v1/dashboard/speed-analytics", response_model=SpeedAggregateSummary)
+    def speed_analytics(role: str = Depends(dashboard_dependency)) -> SpeedAggregateSummary:
+        counts = dashboard_store.speed_summary()
+        return SpeedAggregateSummary(generated_at=app_clock.now(), total_measurements=sum(counts.values()), within_limit=counts.get("within_verified_speed_limit", 0), above_limit=counts.get("above_verified_speed_limit", 0), uncertain=counts.get("near_threshold_or_uncertain", 0), synthetic_data=True, data_freshness="synthetic aggregate in-memory data")
 
     return app
 

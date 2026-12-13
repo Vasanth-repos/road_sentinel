@@ -9,12 +9,13 @@
 - Git: 2.51.2.windows.1.
 - Node.js: v25.0.0.
 - Docker CLI: 29.6.2; daemon/config access is unavailable, so Docker execution is not verified.
-- ONNX Runtime and QNN command-line runtimes: not installed or discoverable.
+- ONNX Runtime: installed and used with CPUExecutionProvider; QNN/NPU runtime is not available.
+- OpenCV: ARM64-compatible `opencv-python-headless==5.1.0.95` installed in the project venv for authorized recorded-video input.
 - RAM and storage values: restricted WMI/PSDrive reporting returned no reliable values; do not treat them as measured.
 
 ## Compatibility
 
-The ARM64 Python environment is suitable for the current FastAPI/Pydantic synthetic MVP. AI inference remains deferred. ONNX Runtime CPU is the planned first runtime; QNN/NPU support requires a separate device-specific installation and benchmark. No runtime or model package was installed during this phase.
+The ARM64 Python environment is suitable for the current backend and local CPU prototype. ONNX Runtime CPU is the active runtime; QNN/NPU support requires a separate device-specific installation and benchmark. No additional datasets or raw footage were downloaded.
 
 ## Project setup
 

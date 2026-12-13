@@ -82,3 +82,67 @@ Phase 2 backend foundation is complete for review. Thresholds and safety behavio
 - CPU thread sweep: 4 threads was best in the small run at 8098.31 ms/frame and 0.12348 FPS; 8 threads was slower.
 - Candidate execution check: no Windows ARM64 PyTorch distribution was available; YOLOX Nano/Tiny and RF-DETR Nano remain explicitly blocked and unbenchmarked.
 - Full regression result after registry and benchmark changes: 25 tests passed, 1 warning.
+
+## 2026-12-13 — Phase 5 local hazard reasoning prototype
+
+- Added local recorded-video source abstraction with format validation, frame sampling, timestamps, graceful release and frame-quality/source-health assessment.
+- Added versioned calibration and road-zone validation with active lanes, shoulder/legal-stop exclusions and road-contact point association.
+- Added elapsed-time motion estimation, traffic-context classification and conservative stationary-obstruction reasoning.
+- Added bounded camera-local pipeline orchestration using the existing detector/tracker interfaces.
+- Added privacy-preserving road-level observation export; temporary track IDs and image data are not exported.
+- Added deterministic synthetic scenarios and a local runner for stationary active-lane truck, moving traffic and shoulder stop.
+- Tests and measured results must be recorded after the environment test run; no real-world accuracy claim is made.
+- No datasets, raw footage, live streams, QNN assets or new model weights downloaded.
+- Full regression result: 35 tests passed, 1 existing Starlette/httpx deprecation warning. Synthetic runner matched all three expected classifications; backend adapter integration accepted the observation as unverified and returned no advisory. Temporal confirmation, tracking-loss safety and duplicate suppression were also tested.
+- Installed ARM64-compatible `opencv-python-headless==5.1.0.95` in the project venv after confirming the wheel target. Verified OpenCV 5.1.0 and ONNX Runtime providers `AzureExecutionProvider`/`CPUExecutionProvider`; QNN is unavailable.
+
+## 2026-12-13 — Phase 6 Android prototype
+
+- Added `mobile_app/` Kotlin/Compose native project with MVVM/StateFlow, onboarding, home, map surface, advisory list/details, privacy/settings and minimal simulation driving mode.
+- Added Room advisory metadata cache and Retrofit/OkHttp backend boundary; the app never sends exact GPS coordinates and does not declare background location.
+- Added local relevance policy for verification, expiry, accuracy, road and direction checks, plus explicit unknown/limited coverage messaging.
+- Environment: JDK 17, Android SDK platforms 34–37 and ADB available; project-local Gradle 8.9 wrapper was generated. `assembleDebug` and `testDebugUnitTest` succeeded; 4 Android unit tests passed and the APK is 12,489,990 bytes. Regional sync now parses backend advisory metadata into Room, foreground location lifecycle and local TTS safeguards are implemented. No emulator or connected device, so device/UI acceptance remains incomplete.
+
+## 2026-12-13 — Phase 7 authority dashboard prototype
+
+- Added role-protected dashboard summary, verification queue, maintenance task and restricted audit endpoints without bypassing Safety Assurance Engine or lifecycle rules.
+- Added React/TypeScript/Vite dashboard with MapLibre local road layer, overview metrics, queue, maintenance, coverage, analytics and audit views with explicit unavailable/synthetic states.
+- Added strict API response validation, in-memory credentials, no raw CCTV/GPS/identity data, and backend authorization checks.
+- Backend regression: 38 tests passed; frontend `npm run build` passed; Vite/FastAPI loopback smoke checks returned 200.
+- Dashboard npm audit reported 8 vulnerabilities; no force upgrade applied. Browser automation, PostGIS-backed data, persistent tasks/audit and production performance remain unvalidated.
+
+## 2026-12-13 — Phase 8 anonymous speed feedback simulator
+
+- Added validated measurement, verified speed-limit, uncertainty-aware compliance, target-attribution, allowlisted signboard decision and hardware-neutral display-controller modules.
+- Added deterministic synthetic traffic simulator and tests for within-limit uncertainty, overspeed warning, multiple targets, stale input, missing limit and safe controller state.
+- Added dashboard browser simulator with separate roadside display and developer controls for speed, limit, uncertainty, target count, calibration, sensor/network health, age and day/night brightness.
+- Research documented using MoRTH/IRC sources. No hardware, radar, legal enforcement, public-road deployment or regulatory compliance claim.
+- Signboard tests: 6 passed; dashboard Vitest: 4 passed; full backend regression: 44 passed; dashboard build passed.
+
+## 2026-12-13 — Phase 9 integration and hackathon demo
+
+- Added aggregate-only signboard analytics API and dashboard speed summary; no individual speed records are accepted.
+- Fixed authorized verification assurance reevaluation so a current verified hazard can become eligible without being falsely marked duplicate.
+- Added deterministic `scripts/run_phase9_demo.py` covering AI candidate → backend → verification → advisory → maintenance → resolution withdrawal → speed aggregate flow.
+- Added reproducible setup/start/stop/health/test/demo/reset PowerShell scripts and unified demo environment examples.
+- Phase 9 results: 46 Python tests passed; signboard 6/6; dashboard Vitest 4/4; Android unit tests 4/4; dashboard production build passed; E2E demo completed with advisory count 1→0 and aggregate counts 1/1/1.
+- Added status matrix, traceability, architecture, safety case, privacy/security audit, risk, cost and pilot-readiness documentation. No production deployment claim.
+
+## 2026-12-13 — Phase 10 controlled pilot readiness
+
+- Added backend-enforced shadow-mode advisory isolation, scoped global/region/source emergency stop, authorized resume, model/configuration rollback metadata and ten mandatory deployment gates defaulting to `not_started`.
+- Added deterministic event metrics and capacity-estimate helpers with focused tests; no scale or safety effectiveness claim is made.
+- Added laboratory, calibration, ground-truth, field evaluation, human-factors, privacy, threat, failure-analysis, production architecture, operations, model governance, cost, stakeholder and readiness documents.
+- Regulatory review records authoritative MoRTH, NHAI, IRC and MeitY sources while marking site permission and legal interpretation unresolved.
+- Focused Phase 10 result: 17 tests passed, 1 existing Starlette/httpx deprecation warning.
+- Final readiness: NO-GO for public deployment. Real field validation, hardware, independent reviewers, permissions and production security remain blocked.
+
+## 2026-12-13 — Phase 11 research preparation
+
+- Audited the implemented architecture and classified research evidence separately from proposed or field-unvalidated behavior.
+- Added verified-source literature register in `research/evidence/research_evidence.json`, structured literature method, system comparison, gap analysis, N01–N07 novelty assessment, patent/prior-art register, IP/licensing strategy and research ethics documents.
+- Added deterministic synthetic comparative and assurance-ablation runner: `scripts/run_phase11_experiments.py`.
+- Actual synthetic result over 11 non-duplicate fixtures: direct confidence publication precision 0.10 (TP 1, FP 9); full Safety Assurance Engine precision 1.00 (TP 1, FP 0). This is not field evidence.
+- Actual ablation result: removing verification produced 3 false positives versus 0 in the full fixture; other removed checks produced 1 false positive. Results are fixture-specific.
+- Phase 11 research tests: 2 passed; full Python regression after research changes: 55 passed, 1 existing Starlette/httpx warning. Research evidence JSON parsed successfully.
+- No patent filing, public publication, external stakeholder contact, restricted dataset download or public deployment performed.

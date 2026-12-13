@@ -14,7 +14,7 @@ class SafetyAssuranceEngine:
         self.repository = repository
         self.source_ids = source_ids
 
-    def evaluate(self, observation: Observation, now: datetime) -> AssuranceDecision:
+    def evaluate(self, observation: Observation, now: datetime, *, check_duplicate: bool = True) -> AssuranceDecision:
         current = now.astimezone(timezone.utc)
         reasons: list[str] = []
         if observation.source_id not in self.source_ids:
@@ -41,7 +41,7 @@ class SafetyAssuranceEngine:
             reasons.append("COVERAGE_NOT_MONITORED")
         if observation.verification_status != VerificationStatus.verified:
             reasons.append("NOT_VERIFIED")
-        if self.repository.is_duplicate(observation.event_id):
+        if check_duplicate and self.repository.is_duplicate(observation.event_id):
             reasons.append("DUPLICATE_EVENT")
         eligible = not reasons and coverage_allows_publication(observation.coverage_status, observation.source_health)
         status = "eligible" if eligible else "suppressed"
