@@ -56,5 +56,21 @@ class BackendRepository(private val database: LocalDatabase) {
 
     suspend fun cachedAdvisories(now: Long): List<Advisory> = database.advisories().valid(now).map { it.toDomain() }
 
+    suspend fun seedSyntheticDemo(): Coverage = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis() / 1000
+        database.withTransaction {
+            database.advisories().replaceAll(listOf(AdvisoryEntity(
+                id = "synthetic-chennai-obstruction",
+                segmentId = "chennai-anna-salai-eastbound",
+                type = "Stationary obstruction ahead",
+                direction = "eastbound",
+                verified = true,
+                observedAtEpochSeconds = now,
+                expiresAtEpochSeconds = now + 3600,
+            )))
+        }
+        Coverage(CoverageState.MONITORED, now)
+    }
+
     suspend fun clearCache() = database.advisories().clear()
 }

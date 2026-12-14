@@ -75,7 +75,7 @@ private fun OnboardingScreen(onComplete: () -> Unit) {
         Spacer(Modifier.height(20.dp))
         Text("Verified road advisories are matched locally on your device. Road Sentinel does not upload GPS history, identify vehicles, or promise that a road is safe.")
         Spacer(Modifier.height(12.dp))
-        Text("Location is used only during an active local session. Coverage can be limited or unknown.")
+        Text("Synthetic Chennai demo works without location permission. Real device location is optional and stays on this phone.")
         Spacer(Modifier.height(24.dp))
         Button(onClick = onComplete, modifier = Modifier.fillMaxWidth()) { Text("Continue") }
     }
@@ -89,7 +89,7 @@ private fun HomeScreen(state: AppState, model: AppViewModel, modifier: Modifier 
         Spacer(Modifier.height(16.dp))
         StatusCard("Connection", state.connection)
         StatusCard("Coverage", state.coverage.state.display())
-        StatusCard("Privacy", "Location stays on this device")
+        StatusCard("Privacy", "No location permission needed for demo")
         Spacer(Modifier.height(12.dp))
         if (state.advisories.isEmpty()) {
             Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { Text("No verified advisory loaded", fontWeight = FontWeight.Bold); Text("This is not a safe-road indicator. Coverage is ${state.coverage.state.display()}.") } }
@@ -97,7 +97,7 @@ private fun HomeScreen(state: AppState, model: AppViewModel, modifier: Modifier 
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = model::toggleDriving) { Text(if (state.drivingMode) "End driving mode" else "Start driving mode") }
-            OutlinedButton(onClick = model::toggleSimulation) { Text(if (state.simulationMode) "Simulation on" else "Simulation off") }
+            OutlinedButton(onClick = model::toggleSimulation) { Text(if (state.simulationMode) "Synthetic demo on" else "Use synthetic demo") }
         }
         OutlinedButton(onClick = { model.syncRegion() }, modifier = Modifier.padding(top = 8.dp)) { Text("Sync Chennai region") }
         if (state.drivingMode) DrivingMode(state)
@@ -108,16 +108,12 @@ private fun HomeScreen(state: AppState, model: AppViewModel, modifier: Modifier 
 private fun MapScreen(state: AppState, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize().padding(16.dp)) {
         Text("Local safety map", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("Chennai roads · stored on this device", color = Color.Gray)
         Card(Modifier.fillMaxWidth().weight(1f).padding(vertical = 12.dp)) {
-            Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("CHENNAI", style = MaterialTheme.typography.headlineMedium, color = Teal, fontWeight = FontWeight.Bold)
-                Text("Offline road geometry surface", color = Color.Gray)
-                Text("Current device position is processed locally", color = Color.Gray)
-                Spacer(Modifier.height(18.dp))
-                Text("Coverage: ${state.coverage.state.display()}")
-                state.advisories.forEach { Text("⚠ ${it.type} • ${it.direction}") }
-            }
+            OfflineChennaiMap(Modifier.fillMaxSize())
         }
+        Text("Offline map · synthetic advisory layer · no map network request", color = Color.Gray)
+        Text("Coverage: ${state.coverage.state.display()}", color = Teal)
     }
 }
 
@@ -136,7 +132,7 @@ private fun AdvisoryList(state: AppState, model: AppViewModel, modifier: Modifie
 private fun SettingsScreen(state: AppState, model: AppViewModel, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Privacy centre", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        StatusCard("Location", "Not active outside driving mode")
+        StatusCard("Location", if (state.simulationMode) "Synthetic demo — permission not required" else "Not active outside driving mode")
         StatusCard("Data retention", "No travel history stored")
         StatusCard("Voice", "Simulation / controlled testing only")
         StatusCard("Network", state.connection)
