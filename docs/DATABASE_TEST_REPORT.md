@@ -9,7 +9,7 @@ Verified locally:
 
 Blocked:
 
-- PostGIS image pull, migration execution, persistence-after-restart and spatial integration tests are blocked because Docker Desktop's Linux engine pipe is unavailable after restart. The WSL 2 distributions exist, but Docker backend processes are not running.
+- Earlier Docker image pull and migration checks were blocked while the Docker engine was unavailable. Current verification: the Docker Linux engine is healthy, PostGIS 3.4.3 accepts connections, and a temporary ARM64 Python runner can create the project tables with libpq. Alembic revision-table persistence, persistence-after-restart, and full spatial repository integration remain open.
 
 No database test result is claimed until the container starts successfully.
 

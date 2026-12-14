@@ -178,3 +178,29 @@ Phase 2 backend foundation is complete for review. Thresholds and safety behavio
 - Downloaded the official Tamil Nadu road-and-transport statistical handbook PDF and added only aggregate Chennai/Thiruvallur accident figures; no person-level accident records were collected.
 - Added source, provenance, reuse-permission and asset-availability registers. Exact Chennai CCTV counts/locations and digital-board inventory remain unverified and are not fabricated.
 - Existing local YOLOX Nano/Tiny/Small and RF-DETR Nano artifacts remain benchmark-only; no new restricted datasets or raw video was downloaded.
+
+## 2026-12-13 — Local PostGIS startup
+
+- Docker Desktop Linux engine is running on the Snapdragon laptop; `postgis/postgis:16-3.4` is started through the explicit `docker-compose.local-x86-emulation.yml` override because the official tag has no native Linux ARM64 manifest.
+- Container health passed, `pg_isready` accepted connections, and PostGIS `3.4.3` was verified inside the container.
+- Host Alembic remains unavailable because Windows ARM64 has no compatible `psycopg-binary` wheel. A temporary ARM64 Python runner can connect to PostGIS and create the project schema, but Alembic revision persistence still needs a clean reproducible verification.
+
+## 2026-12-14 — Blocker remediation follow-up
+
+- Android `testDebugUnitTest --no-daemon` completed successfully in the elevated environment; device/UI validation remains pending because no device is attached.
+- Dashboard dependencies updated to patched MapLibre GL and Zod releases. Dashboard tests and production build pass, and `npm audit --omit=dev` reports 0 vulnerabilities.
+- PostGIS container is healthy with a verified extension and project tables now present; Alembic revision-table persistence and repository operations across restart remain open.
+
+## 2026-12-14 — Blocker remediation follow-up
+
+- Relaunched Docker Desktop and confirmed the ARM64 Linux engine is available.
+- Started the documented x86-emulation PostGIS override; the container is healthy, accepts connections, and reports PostGIS 3.4.3.
+- Removed temporary migration runner and isolated diagnostic databases after testing; the main ViaShield database was left running.
+- Python regression suite: 63 passed with one existing Starlette/httpx deprecation warning. Python compilation and `git diff --check` passed.
+- Remaining database blocker: Alembic reports the revision upgrade but does not leave an `alembic_version` table in a clean test database; repository persistence and restart acceptance remain open.
+
+## 2026-12-14 — Phase 15 readiness gate
+
+- Established an evidence-based baseline in `docs/SYSTEM_BASELINE.md` and a controlled improvement plan in `docs/CONTINUOUS_IMPROVEMENT_PLAN.md`.
+- Phase 15 optimization is blocked by unresolved migration persistence, production authentication controls, ground-truth AI evaluation, model-weight licensing and device/field validation findings.
+- No automatic learning, threshold change, model promotion or unsupported performance claim was made.

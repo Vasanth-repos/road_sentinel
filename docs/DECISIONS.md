@@ -75,3 +75,7 @@ Prepare official-source stakeholder registers, draft collaboration materials and
 ## 2026-12-13 — Phase 13 commercialization boundary
 
 Use software licensing, integration and support as the only permitted revenue hypotheses; never monetize personal mobility, identity, enforcement or safety priority. Keep financial models assumption-driven and separate from safety services. No market size, price, customer demand, revenue, valuation or commercial viability is considered validated without customer/procurement evidence.
+
+## 2026-12-14 — Phase 15 readiness boundary
+
+Stop continuous optimization at the readiness gate while migration persistence, deployment authentication, ground-truth evaluation, model licensing and device/field validation remain open. Synthetic regression evidence may support software maintenance but cannot justify model promotion, safety-threshold changes or production claims.

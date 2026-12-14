@@ -1,0 +1,11 @@
+# Integration report
+
+Verified locally:
+
+- Uvicorn startup on `http://127.0.0.1:8000`.
+- `GET /health` returned `{"status":"ok"}`.
+- `GET /ready` returned `{"status":"ready","storage":"memory"}`.
+- `GET /docs` returned HTTP 200.
+- Synthetic backend, assurance, lifecycle, dashboard and signboard flows are covered by repository tests.
+
+Not end-to-end verified: PostGIS-backed API CRUD, durable dashboard records, Android runtime synchronization, real approved video, device voice output and external authority integration. Therefore the essential workflow is only partially integrated and remains a controlled prototype demonstration.

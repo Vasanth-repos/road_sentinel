@@ -91,7 +91,7 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
 
     @app.get("/ready")
     def ready() -> dict[str, str]:
-        return {"status": "ready", "storage": "in_memory"}
+        return {"status": "ready", "storage": app_settings.storage_mode}
 
     @app.post("/events", response_model=LegacyRecord, status_code=status.HTTP_201_CREATED)
     def legacy_ingest(event: LegacyEvent, _: str = Depends(source_dependency)) -> LegacyRecord:

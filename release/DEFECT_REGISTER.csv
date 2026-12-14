@@ -1,0 +1,8 @@
+"ID","Priority","Component","Root cause / evidence","Required regression","Status"
+"RC-P1-001","P1","PostGIS/Alembic","Clean migration run reports upgrade but leaves no alembic_version table; restart repository acceptance is unverified","Fresh isolated database migration, CRUD, restart and revision assertion","Open — release blocker"
+"RC-P1-002","P1","AI validation","No independently annotated, permissioned real-scene evaluation set","Approved site/day split with event precision, recall and false-alert metrics","Open — release blocker"
+"RC-P1-003","P1","Deployment security","Static/local tokens and operational controls are not production identity, rotation or replay protection","Security review of approved deployment configuration","Open — release blocker"
+"RC-P2-001","P2","Android","No attached emulator or device","Runtime sync, offline cache and privacy permission test","Open"
+"RC-P2-002","P2","Dependency audit","npm audit endpoint unavailable in current network run","Repeat audit with registry access and archive output","Open"
+"RC-P2-003","P2","Model governance","Exact checkpoint weight terms and field suitability remain unresolved","Artifact notices, hashes and approval record","Open"
+"RC-P3-001","P3","Dashboard","Production bundle contains a large chunk warning","Measure and code-split only if justified","Open"

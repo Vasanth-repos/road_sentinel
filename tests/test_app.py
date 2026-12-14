@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
 
 from app import Clock, create_app
+from viashield.config import Settings
 
 
 class FakeClock(Clock):
@@ -46,6 +47,11 @@ def test_verified_event_is_published_and_advisory_is_returned() -> None:
 
 def test_authentication_is_required() -> None:
     assert client().post("/events", json=event()).status_code == 401
+
+
+def test_readiness_reports_configured_storage_mode() -> None:
+    api = TestClient(create_app(settings=Settings(storage_mode="memory")))
+    assert api.get("/ready").json() == {"status": "ready", "storage": "memory"}
 
 
 def test_pending_or_unknown_coverage_is_not_published() -> None:

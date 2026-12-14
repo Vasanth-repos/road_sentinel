@@ -28,6 +28,8 @@ The modular backend is exposed through `app.py` and the `viashield/` package. It
 
 Open `http://127.0.0.1:8000/docs` for Swagger UI. Set `VIASHIELD_SOURCE_TOKEN` and `VIASHIELD_ADMIN_TOKEN` in the environment for non-synthetic use. This phase does not include PostgreSQL/PostGIS, mobile clients, live CCTV, pretrained model execution or public alerts.
 
+For local PostGIS testing on Windows ARM64, the default compose file remains native-ARM64 intent and is blocked by the official image manifest. An explicit x86 emulation override is available for functional integration only: `docker compose -f docker-compose.yml -f docker-compose.local-x86-emulation.yml up -d postgis`. This is not a native ARM64 performance or deployment result.
+
 ## Phase 3 database setup
 
 After Docker Desktop's Linux engine is available:
@@ -37,7 +39,7 @@ docker compose up -d postgis
 & '.\.venv\Scripts\python.exe' -m alembic upgrade head
 ```
 
-The current host has WSL 2 and a valid Compose file, but Docker's Linux daemon is not yet reachable. Do not claim database acceptance until `docker info`, container health, migration execution and persistence-after-restart tests pass.
+The current host has WSL 2 and a valid Compose file. Docker/PostGIS health is verified through the explicit x86 emulation override, but do not claim database acceptance until Alembic revision persistence, repository operations and persistence-after-restart tests pass.
 
 ## Phase 5 local AI prototype
 

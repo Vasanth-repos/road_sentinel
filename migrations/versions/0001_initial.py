@@ -1,6 +1,5 @@
 """Create the Phase 3 PostGIS schema."""
 from alembic import op
-from viashield.database import Base
 from viashield import db_models  # noqa: F401
 
 revision = "0001_initial"
@@ -9,8 +8,9 @@ branch_labels = None
 depends_on = None
 
 def upgrade() -> None:
+    bind = op.get_bind()
     op.execute("CREATE EXTENSION IF NOT EXISTS postgis")
-    Base.metadata.create_all(op.get_bind())
+    db_models.Base.metadata.create_all(bind=bind, checkfirst=True)
 
 def downgrade() -> None:
     for table_name in (

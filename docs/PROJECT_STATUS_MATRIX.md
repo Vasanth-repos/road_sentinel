@@ -2,9 +2,9 @@
 
 | Module | Status | Evidence / limitation |
 |---|---|---|
-| Environment and ARM64 setup | Implemented and verified | Windows ARM64, JDK 17, Python ARM64, ONNX CPU, OpenCV ARM64, Node 25; Docker daemon unavailable |
+| Environment and ARM64 setup | Implemented and verified | Windows ARM64, JDK 17, Python ARM64, ONNX CPU, OpenCV ARM64, Node 25; Docker ARM64 engine available |
 | FastAPI backend and Safety Assurance | Implemented and verified | 46 Python tests; loopback health and API smoke checks |
-| PostgreSQL/PostGIS | Implemented but unverified | Models/migrations exist; Docker/PostGIS restart and backup tests blocked |
+| PostgreSQL/PostGIS | Partially verified | ARM64 Docker engine, health check, PostGIS extension and project tables are present through the explicit x86-emulation image override; host Windows psycopg, Alembic revision persistence and repository restart tests remain open |
 | Geospatial association | Implemented and verified in unit tests | Real road dataset/persistence not validated |
 | YOLOX/AI pipeline | Implemented but unverified end-to-end | CPU synthetic inference and deterministic reasoning; no approved annotated footage |
 | Camera calibration/reasoning | Implemented and verified synthetically | Field calibration and homography validation deferred |
