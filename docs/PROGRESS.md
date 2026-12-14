@@ -218,3 +218,17 @@ Phase 2 backend foundation is complete for review. Thresholds and safety behavio
 - Added constant-time source/admin token comparison, explicit non-credentialed local CORS allowlist, wildcard-origin rejection and security response headers.
 - Added regression tests for approved/unapproved origins, headers and fail-closed configuration.
 - Security remains partial: static synthetic tokens, persistent revocation/replay state, region authorization, production TLS, device runtime security and external dependency audits remain open.
+
+## 2026-12-14 — Stage 16.3 persistent integration
+
+- Added fail-closed database readiness probing and persisted Safety Assurance decision reconstruction.
+- Verified an isolated PostgreSQL/PostGIS API workflow: authenticated ingestion, duplicate rejection, persisted hazard retrieval, authorized verification, advisory eligibility, authorized resolution and advisory withdrawal.
+- Verified the resulting hazard, migration revision and lifecycle history after a PostGIS container restart from a separate database process.
+- Stage remains partially verified because dashboard maintenance/audit state is in-memory, regional advisory generation is incomplete, AI-to-backend requires approved media/licensing, Android runtime is untested and region authorization remains open.
+
+## 2026-12-14 — Stage 16.3 E2E data-flow remediation
+
+- Enforced persisted source-to-road authorization before ingestion.
+- Fixed persisted lifecycle history reconstruction and ensured every missing transition is written exactly once during repository updates.
+- Latest isolated E2E result: authenticated ingest 201, duplicate 409, unverified advisory withheld, authorized verification enabled one advisory, authorized resolution withdrew it, and four lifecycle rows survived PostGIS restart.
+- Python regression result after fixes: 68 passed, 1 existing Starlette/httpx warning.

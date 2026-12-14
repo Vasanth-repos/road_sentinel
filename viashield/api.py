@@ -103,6 +103,8 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
 
     @app.get("/ready")
     def ready() -> dict[str, str]:
+        if not app_repository.ready():
+            raise HTTPException(status_code=503, detail="configured storage unavailable")
         return {"status": "ready", "storage": app_settings.storage_mode}
 
     @app.post("/events", response_model=LegacyRecord, status_code=status.HTTP_201_CREATED)
@@ -131,6 +133,8 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
     def ingest(observation: Observation, _: str = Depends(source_dependency)):
         if observation.source_id not in allowed_sources:
             raise HTTPException(status_code=403, detail="source is not authorized")
+        if not app_repository.source_authorized(observation.source_id, observation.segment_id):
+            raise HTTPException(status_code=403, detail="source is not authorized for road segment")
         try:
             return service.ingest(observation)
         except ValueError as exc:

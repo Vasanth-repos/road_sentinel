@@ -3,11 +3,15 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Protocol
 
+from sqlalchemy import text
+
 from .database import session_scope
-from .models import CoverageRecord, HazardRecord
+from .models import AssuranceDecision, AuditEntry, CoverageRecord, HazardLifecycle, HazardRecord
 
 
 class HazardRepository(Protocol):
+    def ready(self) -> bool: ...
+    def source_authorized(self, source_id: str, segment_id: str) -> bool: ...
     def add(self, hazard: HazardRecord) -> HazardRecord: ...
     def get(self, hazard_id: str) -> HazardRecord | None: ...
     def list(self) -> list[HazardRecord]: ...
@@ -34,6 +38,12 @@ class InMemoryHazardRepository:
             updated_at=hazard.observed_at,
         )
         return hazard
+
+    def ready(self) -> bool:
+        return True
+
+    def source_authorized(self, source_id: str, segment_id: str) -> bool:
+        return source_id == "synthetic-camera-1"
 
     def get(self, hazard_id: str) -> HazardRecord | None:
         return self._hazards.get(hazard_id)
@@ -107,23 +117,49 @@ class SqlAlchemyHazardRepository:
         return hazard
 
     def get(self, hazard_id: str) -> HazardRecord | None:
-        from .db_models import Hazard, HazardObservation
+        from .db_models import Hazard, HazardLifecycleHistory, HazardObservation, SafetyDecision
         with session_scope(self.factory) as session:
-            row = session.query(Hazard, HazardObservation).join(HazardObservation, Hazard.observation_id == HazardObservation.observation_id).filter(Hazard.hazard_id == hazard_id).first()
+            row = session.query(Hazard, HazardObservation, SafetyDecision).join(HazardObservation, Hazard.observation_id == HazardObservation.observation_id).outerjoin(SafetyDecision, SafetyDecision.hazard_id == Hazard.hazard_id).filter(Hazard.hazard_id == hazard_id).order_by(SafetyDecision.decision_id.desc()).first()
             if row is None:
                 return None
-            hazard, observation = row
+            hazard, observation, decision = row
             from geoalchemy2.shape import to_shape
             from .models import AssuranceDecision, CoverageState, Direction, HazardLifecycle, HazardType, Severity, SourceHealth, VerificationStatus
             location = to_shape(observation.location)
+            assurance = AssuranceDecision(
+                eligible_for_publication=bool(decision.publication_eligible) if decision else False,
+                decision_status="persisted",
+                reason_codes=decision.reason_codes.split(",") if decision and decision.reason_codes else [],
+                explanation="Persisted Safety Assurance decision.",
+                evaluated_at=decision.evaluated_at if decision else hazard.first_observed_at,
+            )
+            history = session.query(HazardLifecycleHistory).filter_by(hazard_id=hazard.hazard_id).order_by(HazardLifecycleHistory.history_id).all()
             return HazardRecord(
                 event_id=observation.event_id, hazard_id=hazard.hazard_id, hazard_type=HazardType(observation.hazard_type), segment_id=observation.road_segment_id or "unknown", source_id=observation.source_id,
                 latitude=location.y, longitude=location.x,
                 direction=Direction(observation.affected_direction), road_zone=observation.affected_zone, severity=Severity(hazard.severity), detection_confidence=observation.confidence,
                 evidence_summary=observation.evidence_summary, observed_at=observation.observed_at, verification_at=hazard.last_confirmed_at, expires_at=hazard.expires_at,
                 source_health=SourceHealth.healthy, coverage_status=CoverageState.monitored, verification_status=VerificationStatus(hazard.verification_status), schema_version=observation.schema_version,
-                lifecycle_status=HazardLifecycle(hazard.lifecycle_status), assurance=AssuranceDecision(eligible_for_publication=False, decision_status="database_record", reason_codes=[], explanation="Persisted record requires current policy evaluation.", evaluated_at=hazard.first_observed_at),
+                lifecycle_status=HazardLifecycle(hazard.lifecycle_status), assurance=assurance,
+                audit_history=[AuditEntry(action=entry.reason, from_state=HazardLifecycle(entry.from_state) if entry.from_state else None, to_state=HazardLifecycle(entry.to_state), actor_role=entry.actor_role, occurred_at=entry.occurred_at) for entry in history],
             )
+
+    def ready(self) -> bool:
+        try:
+            with session_scope(self.factory) as session:
+                session.execute(text("SELECT 1"))
+            return True
+        except Exception:
+            return False
+
+    def source_authorized(self, source_id: str, segment_id: str) -> bool:
+        from .db_models import AuthorizedSource
+        try:
+            with session_scope(self.factory) as session:
+                row = session.query(AuthorizedSource).filter_by(source_id=source_id, road_segment_id=segment_id, authorization_status="authorized", source_health="healthy").first()
+                return row is not None
+        except Exception:
+            return False
 
     def list(self) -> list[HazardRecord]:
         from .db_models import Hazard
@@ -143,7 +179,7 @@ class SqlAlchemyHazardRepository:
             return session.query(HazardObservation.observation_id).filter_by(event_id=event_id).first() is not None
 
     def update(self, hazard: HazardRecord) -> HazardRecord:
-        from .db_models import Hazard
+        from .db_models import Hazard, HazardLifecycleHistory, SafetyDecision
         with session_scope(self.factory) as session:
             row = session.get(Hazard, hazard.hazard_id)
             if row is None:
@@ -152,6 +188,16 @@ class SqlAlchemyHazardRepository:
             row.verification_status = hazard.verification_status.value
             row.last_confirmed_at = hazard.verification_at
             row.resolution_at = hazard.verification_at if hazard.lifecycle_status.value == "resolved" else row.resolution_at
+            decision = session.query(SafetyDecision).filter_by(hazard_id=hazard.hazard_id).order_by(SafetyDecision.decision_id.desc()).first()
+            if decision is None:
+                session.add(SafetyDecision(hazard_id=hazard.hazard_id, publication_eligible=hazard.assurance.eligible_for_publication, reason_codes=",".join(hazard.assurance.reason_codes), policy_version="phase2-prototype", evaluated_at=hazard.assurance.evaluated_at))
+            else:
+                decision.publication_eligible = hazard.assurance.eligible_for_publication
+                decision.reason_codes = ",".join(hazard.assurance.reason_codes)
+                decision.evaluated_at = hazard.assurance.evaluated_at
+            existing_history = session.query(HazardLifecycleHistory.history_id).filter_by(hazard_id=hazard.hazard_id).count()
+            for entry in hazard.audit_history[existing_history:]:
+                session.add(HazardLifecycleHistory(hazard_id=hazard.hazard_id, from_state=entry.from_state.value if entry.from_state else None, to_state=entry.to_state.value, actor_role=entry.actor_role, reason=entry.action, occurred_at=entry.occurred_at))
         return hazard
 
     def road_segments(self) -> list[dict[str, str | None]]:

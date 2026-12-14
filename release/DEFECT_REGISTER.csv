@@ -6,3 +6,5 @@
 "RC-P2-002","P2","Dependency audit","npm audit endpoint unavailable in current network run","Repeat audit with registry access and archive output","Open"
 "RC-P2-003","P2","Model governance","Exact checkpoint weight terms and field suitability remain unresolved","Artifact notices, hashes and approval record","Open"
 "RC-P3-001","P3","Dashboard","Production bundle contains a large chunk warning","Measure and code-split only if justified","Open"
+"RC-P1-004","P1","Authority persistence","Dashboard maintenance and audit store remain process-local","Persist tasks/audit and verify restart plus jurisdiction scope","Open — integration blocker"
+"RC-P1-005","P1","AI publisher","No approved real media/licensing-ready AI-to-backend run","Complete permission and artifact gates, then execute end-to-end test","Open — integration blocker"

@@ -38,6 +38,15 @@ def test_versioned_health_ready_and_system_status() -> None:
     assert api.get("/docs").status_code == 200
 
 
+def test_readiness_fails_closed_when_repository_is_unavailable() -> None:
+    class UnavailableRepository:
+        def ready(self) -> bool:
+            return False
+
+    api = TestClient(create_app(repository=UnavailableRepository()))
+    assert api.get("/ready").status_code == 503
+
+
 def test_security_headers_and_cors_are_explicit() -> None:
     api = client()
     response = api.get("/health", headers={"Origin": "http://localhost:5173"})
@@ -101,6 +110,19 @@ def test_unknown_source_is_rejected_and_duplicate_is_rejected() -> None:
     payload = cases["duplicate_observation"]
     assert api.post("/api/v1/observations", json=payload, headers=source_headers()).status_code == 201
     assert api.post("/api/v1/observations", json=payload, headers=source_headers()).status_code == 409
+
+
+def test_source_to_segment_authorization_is_enforced() -> None:
+    class RestrictedRepository:
+        def ready(self) -> bool:
+            return True
+
+        def source_authorized(self, source_id: str, segment_id: str) -> bool:
+            return False
+
+    api = TestClient(create_app(repository=RestrictedRepository()))
+    payload = synthetic_observations()["stationary_truck"]
+    assert api.post("/api/v1/observations", json=payload, headers=source_headers()).status_code == 403
 
 
 def test_authorized_verification_and_resolution_follow_lifecycle() -> None:
