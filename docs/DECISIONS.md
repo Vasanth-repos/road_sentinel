@@ -79,3 +79,7 @@ Use software licensing, integration and support as the only permitted revenue hy
 ## 2026-12-14 — Phase 15 readiness boundary
 
 Stop continuous optimization at the readiness gate while migration persistence, deployment authentication, ground-truth evaluation, model licensing and device/field validation remain open. Synthetic regression evidence may support software maintenance but cannot justify model promotion, safety-threshold changes or production claims.
+
+## 2026-12-14 — Stage 16.2 security boundary
+
+Keep local synthetic header tokens only for loopback demonstrations. Harden token comparison, CORS and response headers now, but do not invent a production identity/session system without approved persistent security-state schema, key provisioning and independent review. Public deployment remains disabled.

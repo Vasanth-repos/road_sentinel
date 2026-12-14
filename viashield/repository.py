@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Protocol
 
+from .database import session_scope
 from .models import CoverageRecord, HazardRecord
 
 
@@ -63,8 +64,6 @@ class SqlAlchemyHazardRepository:
         from geoalchemy2.shape import from_shape
         from shapely.geometry import Point
         from .db_models import Hazard, HazardObservation, SafetyDecision
-        from .database import session_scope
-
         with session_scope(self.factory) as session:
             if session.query(HazardObservation).filter_by(event_id=hazard.event_id).first() is not None:
                 raise ValueError("duplicate event")
@@ -84,6 +83,7 @@ class SqlAlchemyHazardRepository:
                 schema_version=hazard.schema_version,
             )
             session.add(observation)
+            session.flush()
             session.add(Hazard(
                 hazard_id=hazard.hazard_id,
                 observation_id=hazard.event_id,
@@ -144,7 +144,6 @@ class SqlAlchemyHazardRepository:
 
     def update(self, hazard: HazardRecord) -> HazardRecord:
         from .db_models import Hazard
-        from .database import session_scope
         with session_scope(self.factory) as session:
             row = session.get(Hazard, hazard.hazard_id)
             if row is None:

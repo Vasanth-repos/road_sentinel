@@ -1,5 +1,5 @@
 "ID","Priority","Component","Root cause / evidence","Required regression","Status"
-"RC-P1-001","P1","PostGIS/Alembic","Clean migration run reports upgrade but leaves no alembic_version table; restart repository acceptance is unverified","Fresh isolated database migration, CRUD, restart and revision assertion","Open — release blocker"
+"RC-P1-001","P1","PostGIS/Alembic","Original online migration transaction was not committed; repository add also flushed parent/child rows in the wrong order","Fresh isolated database migration, CRUD, restart and revision assertion","Fixed in code and verified in isolated database; existing main database requires controlled migration plan"
 "RC-P1-002","P1","AI validation","No independently annotated, permissioned real-scene evaluation set","Approved site/day split with event precision, recall and false-alert metrics","Open — release blocker"
 "RC-P1-003","P1","Deployment security","Static/local tokens and operational controls are not production identity, rotation or replay protection","Security review of approved deployment configuration","Open — release blocker"
 "RC-P2-001","P2","Android","No attached emulator or device","Runtime sync, offline cache and privacy permission test","Open"

@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -50,6 +51,13 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
     app = FastAPI(title="ViaShield Backend", version="0.2.0", description="Privacy-first synthetic hazard backend")
     app_settings = settings or Settings.from_env()
     app_clock = clock or Clock()
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(app_settings.cors_origins),
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_headers=["Content-Type", "X-Admin-Token", "X-Role", "X-Source-Token"],
+    )
     if repository is not None:
         app_repository = repository
     elif app_settings.storage_mode == "postgres":
@@ -79,6 +87,10 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
         if content_length and int(content_length) > app_settings.max_request_bytes:
             return JSONResponse(status_code=413, content={"detail": "request too large"})
         response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
         return response
 
     @app.exception_handler(ValueError)

@@ -9,7 +9,7 @@ Verified locally:
 
 Blocked:
 
-- Earlier Docker image pull and migration checks were blocked while the Docker engine was unavailable. Current verification: the Docker Linux engine is healthy, PostGIS 3.4.3 accepts connections, and a temporary ARM64 Python runner can create the project tables with libpq. Alembic revision-table persistence, persistence-after-restart, and full spatial repository integration remain open.
+- Current verification: the Docker Linux engine is healthy, PostGIS 3.4.3 accepts connections, and an isolated ARM64 Python runner verified committed Alembic migration, revision persistence, repository CRUD/duplicate handling and survival after container restart. The existing main database was not altered; its migration history requires a controlled follow-up.
 
 No database test result is claimed until the container starts successfully.
 

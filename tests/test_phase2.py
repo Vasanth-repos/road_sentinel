@@ -38,6 +38,16 @@ def test_versioned_health_ready_and_system_status() -> None:
     assert api.get("/docs").status_code == 200
 
 
+def test_security_headers_and_cors_are_explicit() -> None:
+    api = client()
+    response = api.get("/health", headers={"Origin": "http://localhost:5173"})
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+    blocked = api.get("/health", headers={"Origin": "https://unapproved.example"})
+    assert "access-control-allow-origin" not in blocked.headers
+
+
 def test_geospatial_reads_fail_closed_without_database() -> None:
     api = client()
     assert api.get("/api/v1/road-segments").status_code == 503

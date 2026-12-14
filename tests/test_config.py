@@ -17,3 +17,9 @@ def test_synthetic_mode_allows_local_defaults(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.delenv("ROADSENTINEL_SOURCE_TOKEN", raising=False)
     monkeypatch.delenv("VIASHIELD_ADMIN_TOKEN", raising=False)
     assert Settings.from_env().storage_mode == "memory"
+
+
+def test_wildcard_cors_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("VIASHIELD_CORS_ORIGINS", "*")
+    with pytest.raises(RuntimeError, match="wildcard CORS"):
+        Settings.from_env()

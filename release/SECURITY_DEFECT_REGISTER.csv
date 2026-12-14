@@ -1,0 +1,8 @@
+"ID","Priority","Area","Evidence","Required action","Status"
+"SEC-P1-001","P1","Human identity","Prototype uses static environment admin token and role header","Approved persistent identity, password/session policy and revocation","Open"
+"SEC-P1-002","P1","Machine identity","Source token is shared prototype credential; no signed request or rotation","Scoped source credentials, expiry, revocation and request signing","Open"
+"SEC-P1-003","P1","Transport","Development uses loopback HTTP","Approved TLS reverse proxy and certificate lifecycle","Open"
+"SEC-P1-004","P1","Region authorization","Region assignment is not enforced in current backend","Persisted region scope and list/object filtering","Open"
+"SEC-P2-001","P2","Browser security","CORS/security headers were previously absent","Explicit origins and header regression tests","Resolved"
+"SEC-P2-002","P2","Replay","Duplicate IDs prevent duplicate events but signed replay ledger is absent","Persistent timestamp/nonce/idempotency design","Open"
+"SEC-P2-003","P2","Dependency audit","npm registry audit endpoint unavailable in latest run","Repeat audits with network access","Blocked"

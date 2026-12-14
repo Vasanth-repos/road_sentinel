@@ -8,4 +8,4 @@ Verified locally:
 - `GET /docs` returned HTTP 200.
 - Synthetic backend, assurance, lifecycle, dashboard and signboard flows are covered by repository tests.
 
-Not end-to-end verified: PostGIS-backed API CRUD, durable dashboard records, Android runtime synchronization, real approved video, device voice output and external authority integration. Therefore the essential workflow is only partially integrated and remains a controlled prototype demonstration.
+PostGIS isolated verification now covers migration, revision persistence, repository CRUD/duplicate handling and survival after a container restart. Not end-to-end verified: main-database migration history, durable dashboard records, Android runtime synchronization, real approved video, device voice output and external authority integration. Therefore the essential workflow remains a controlled prototype demonstration.

@@ -204,3 +204,17 @@ Phase 2 backend foundation is complete for review. Thresholds and safety behavio
 - Established an evidence-based baseline in `docs/SYSTEM_BASELINE.md` and a controlled improvement plan in `docs/CONTINUOUS_IMPROVEMENT_PLAN.md`.
 - Phase 15 optimization is blocked by unresolved migration persistence, production authentication controls, ground-truth AI evaluation, model-weight licensing and device/field validation findings.
 - No automatic learning, threshold change, model promotion or unsupported performance claim was made.
+
+## 2026-12-14 — Stage 16.1 database remediation
+
+- Reproduced the migration defect in a fresh disposable database: the prior online connection scope rolled back the migration at close, leaving no tables or `alembic_version` despite exit code 0.
+- Fixed `migrations/env.py` to use an explicit committed transaction scope.
+- Reproduced and fixed two repository defects: parent/child flush ordering in `add`, and missing shared `session_scope` import in read/duplicate paths.
+- Isolated verification passed: 14 public tables, `alembic_version=0001_initial`, repository add/get/list/duplicate checks, and persisted hazard/revision records after a PostGIS container restart.
+- Disposable runner and test databases were removed; the main ViaShield database and volume were not deleted or modified.
+
+## 2026-12-14 — Stage 16.2 security remediation
+
+- Added constant-time source/admin token comparison, explicit non-credentialed local CORS allowlist, wildcard-origin rejection and security response headers.
+- Added regression tests for approved/unapproved origins, headers and fail-closed configuration.
+- Security remains partial: static synthetic tokens, persistent revocation/replay state, region authorization, production TLS, device runtime security and external dependency audits remain open.

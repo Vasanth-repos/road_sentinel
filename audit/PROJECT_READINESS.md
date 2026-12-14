@@ -6,5 +6,5 @@ Ready for: local synthetic backend and dashboard demonstration, source review, a
 
 Not ready for: public advisories, live CCTV, real user GPS, production database, NPU claims, mobile acceptance, model selection, field safety claims, commercial validation or government deployment.
 
-Blocking evidence: PostGIS native-ARM64 and host-driver limitations, incomplete Android rerun, failed registry advisory audit, no ground-truth accuracy, unresolved model-weight licensing and unapproved operational gates. The Docker/emulated PostGIS migration now passes, but persistence-after-restart and full spatial repository integration remain open. The YOLOX double-sigmoid defect is fixed and covered by focused regression, but real-scene validation remains open.
+Blocking evidence: PostGIS native-ARM64 and host-driver limitations, no device UI validation, failed registry advisory audit, no ground-truth accuracy, unresolved model-weight licensing and unapproved operational gates. The fixed migration and repository path pass in an isolated disposable database, including restart persistence; the existing main database still needs a controlled migration-history procedure. The YOLOX double-sigmoid defect is fixed and covered by focused regression, but real-scene validation remains open.
 
