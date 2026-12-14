@@ -12,14 +12,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Typography
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,12 +43,31 @@ import com.roadsentinel.mobile.domain.AppState
 import com.roadsentinel.mobile.domain.CoverageState
 
 private val Teal = Color(0xFF008C95)
+private val AppBackground = Color(0xFFF5F7F8)
+private val Ink = Color(0xFF172126)
+private val Muted = Color(0xFF65747A)
+private val AppColors = lightColorScheme(
+    primary = Teal,
+    onPrimary = Color.White,
+    secondary = Color(0xFF4D6870),
+    background = AppBackground,
+    onBackground = Ink,
+    surface = Color.White,
+    onSurface = Ink,
+    surfaceVariant = Color(0xFFEAF0F1),
+    onSurfaceVariant = Muted
+)
+private val AppShapes = Shapes(
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp)
+)
 
 @Composable
 fun RoadSentinelApp(model: AppViewModel = viewModel()) {
     val state by model.state.collectAsState()
-    MaterialTheme {
-        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFFF8FAFB)) {
+    MaterialTheme(colorScheme = AppColors, typography = Typography(), shapes = AppShapes) {
+        Surface(modifier = Modifier.fillMaxSize(), color = AppBackground) {
             if (!state.onboarded) OnboardingScreen(model::completeOnboarding) else MainShell(state, model)
         }
     }
@@ -51,7 +76,7 @@ fun RoadSentinelApp(model: AppViewModel = viewModel()) {
 @Composable
 private fun MainShell(state: AppState, model: AppViewModel) {
     var tab by remember { mutableStateOf("Home") }
-    Scaffold(bottomBar = {
+    Scaffold(containerColor = AppBackground, bottomBar = {
         Row(Modifier.fillMaxWidth().background(Color.White).padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             listOf("Home", "Map", "Advisories", "Settings").forEach { item ->
                 TextButton(onClick = { tab = item }) { Text(if (tab == item) "● $item" else item, color = if (tab == item) Teal else Color.DarkGray) }
@@ -77,7 +102,12 @@ private fun OnboardingScreen(onComplete: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Text("Synthetic Chennai demo works without location permission. Real device location is optional and stays on this phone.")
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onComplete, modifier = Modifier.fillMaxWidth()) { Text("Continue") }
+        Button(
+            onClick = onComplete,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Teal)
+        ) { Text("Continue") }
     }
 }
 
@@ -96,10 +126,10 @@ private fun HomeScreen(state: AppState, model: AppViewModel, modifier: Modifier 
         } else state.advisories.forEach { AdvisoryCard(it) { model.select(it) } }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = model::toggleDriving) { Text(if (state.drivingMode) "End driving mode" else "Start driving mode") }
-            OutlinedButton(onClick = model::toggleSimulation) { Text(if (state.simulationMode) "Synthetic demo on" else "Use synthetic demo") }
+            Button(onClick = model::toggleDriving, shape = RoundedCornerShape(14.dp)) { Text(if (state.drivingMode) "End driving mode" else "Start driving mode") }
+            OutlinedButton(onClick = model::toggleSimulation, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Teal)) { Text(if (state.simulationMode) "Synthetic demo on" else "Use synthetic demo") }
         }
-        OutlinedButton(onClick = { model.syncRegion() }, modifier = Modifier.padding(top = 8.dp)) { Text("Sync Chennai region") }
+        OutlinedButton(onClick = { model.syncRegion() }, modifier = Modifier.padding(top = 8.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Teal)) { Text("Sync Chennai region") }
         if (state.drivingMode) DrivingMode(state)
     }
 }
@@ -160,6 +190,16 @@ private fun AdvisoryDetails(advisory: Advisory, onClose: () -> Unit) {
 }
 
 @Composable
-private fun StatusCard(label: String, value: String) { Card(Modifier.fillMaxWidth().padding(vertical = 5.dp)) { Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text(label, fontWeight = FontWeight.Bold); Text(value, color = Teal) } } }
+private fun StatusCard(label: String, value: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, fontWeight = FontWeight.Bold)
+            Text(value, color = Teal)
+        }
+    }
+}
 
 private fun CoverageState.display() = when (this) { CoverageState.MONITORED -> "Monitored"; CoverageState.LIMITED -> "Limited coverage"; CoverageState.UNKNOWN -> "Unknown coverage"; CoverageState.UNAVAILABLE -> "Source unavailable" }
