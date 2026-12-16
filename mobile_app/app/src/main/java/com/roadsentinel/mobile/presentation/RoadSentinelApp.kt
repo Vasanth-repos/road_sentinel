@@ -143,6 +143,7 @@ private fun MapScreen(state: AppState, modifier: Modifier = Modifier) {
             OfflineChennaiMap(Modifier.fillMaxSize())
         }
         Text("Offline map · synthetic advisory layer · no map network request", color = Color.Gray)
+        Text("━━ Major roads    ─ Local streets", color = Teal)
         Text("Coverage: ${state.coverage.state.display()}", color = Teal)
     }
 }

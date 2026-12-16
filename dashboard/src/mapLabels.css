@@ -1,0 +1,130 @@
+.map-wrap {
+  container-type: inline-size;
+  --map-height: clamp(340px, calc(100dvh - 414px), 900px);
+  min-width: 0;
+  color: #233c52;
+}
+main > .map-wrap { --map-height: clamp(380px, calc(100dvh - 244px), 1080px); }
+.map-toolbar, .map-notice, .map-notice [role=status], .map-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.map-toolbar, .map-notice { justify-content: space-between; margin-bottom: 10px; }
+.district-switch {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  border-radius: 10px;
+  padding: 3px;
+  background: #edf2f6;
+  gap: 2px;
+}
+.district-switch button, .map-actions button, .hazard-side-panel > button {
+  font-size: 13px;
+  font-family: inherit;
+  font-weight: 600;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #365268;
+  min-height: 34px;
+  padding: 7px 11px;
+  cursor: pointer;
+}
+.district-switch button:hover, .map-actions button:hover, .hazard-side-panel > button:hover { background: #dae6eb; }
+.district-switch [aria-pressed=true], .hazard-side-panel .map-actions button:first-child {
+  color: #fff;
+  background: #076e78;
+}
+.map-toolbar small, .map-wrap .map-legend small { color: #526b7b; }
+.map-notice {
+  border: 1px solid #f3d7a0;
+  border-left: 4px solid #db8818;
+  border-radius: 9px;
+  background: #fffaef;
+  color: #794009;
+  padding: 6px 8px 6px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.map-notice [role=status] { flex: 1 1 210px; }
+.map-actions { gap: 4px; }
+.map-notice .map-actions { margin-left: auto; }
+.map-notice .map-actions button:first-child { color: #703600; background: #ffe8bb; }
+.map-actions [aria-label], .hazard-side-panel > button { font-size: 20px; padding: 3px; width: 34px; }
+.map-wrap .map { height: var(--map-height); background: #e6e7e8; }
+.map-wrap .map-legend { background: transparent; gap: 5px 16px; padding: 9px 0 0; }
+.map-legend a { color: #136779; }
+.hazard-map-layout {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.hazard-side-panel {
+  flex: 0 0 clamp(236px, 29%, 320px);
+  min-width: 0;
+  max-height: var(--map-height);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #d8e3eb;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.hazard-side-panel > button { float: right; margin: -6px -6px 0 4px; }
+.hazard-side-panel > strong { font-size: 12px; color: #9e3825; }
+.hazard-side-panel h3 { margin: 12px 0 5px; font-size: 18px; line-height: 1.25; }
+.hazard-side-panel p { margin: 8px 0; }
+.hazard-side-panel p:first-of-type { color: #086a74; font-weight: 600; }
+.hazard-side-panel p:last-of-type { font-size: 12px; color: #85491a; }
+.hazard-side-panel .map-actions { border-top: 1px solid #e2eaf0; margin-top: 12px; padding-top: 12px; }
+@container (max-width: 460px) {
+  .district-switch { grid-template-columns: repeat(2, 1fr); width: 100%; }
+  .district-switch button { min-height: 40px; padding-inline: 3px; }
+  .map-wrap .map-legend small { margin: 0; }
+  .map-notice [role=status] { gap: 2px; }
+}
+@container (max-width: 600px) {
+  .hazard-side-panel {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(280px, 85%);
+    z-index: 1;
+    box-shadow: -4px 0 16px #14233826;
+  }
+  .hazard-map-layout:has(.hazard-side-panel) .leaflet-popup-pane {
+    visibility: hidden;
+  }
+}
+.leaflet-tooltip.atlas-label {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #424248;
+  font: 500 12px/1.2 system-ui, sans-serif;
+  text-shadow: 0 0 3px white, 1px 1px 2px white, -1px -1px 2px white;
+  pointer-events: none;
+}
+.atlas-label.atlas-city { font-size: 19px; font-weight: 650; color: #292935; }
+.atlas-label.atlas-town { font-size: 15px; font-weight: 600; }
+.atlas-label.atlas-lake { color: #276d94; font-style: italic; }
+.atlas-label.atlas-park { color: #337645; font-style: italic; }
+.atlas-label.atlas-station { color: #664580; }
+.atlas-station span::before { content: "◆ "; font-size: 10px; }
+.atlas-label.atlas-landmark { color: #885b32; }
+.atlas-label.atlas-routeName, .atlas-label.atlas-streetName { font-size: 11px; color: #55535a; }
+.atlas-label.atlas-shield {
+  background: #ffedc7;
+  border: 1px solid #d2ab73;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 650;
+  text-shadow: none;
+}

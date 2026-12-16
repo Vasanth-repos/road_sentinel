@@ -26,6 +26,30 @@ function Overview({ summary, queueCount }: { summary?: import("./types").Summary
 function Queue({ hazards, client }: { hazards: import("./types").Hazard[]; client: ApiClient }) { return <section className="panel"><div className="panel-head"><div><h2>Verification queue</h2><small>Unverified observations remain ineligible for public advisories</small></div></div>{hazards.length ? hazards.map((hazard) => <div className="hazard-row" key={hazard.hazard_id}><div><strong>{hazard.hazard_type.replaceAll("_", " ")}</strong><small>{hazard.segment_id} · {hazard.direction} · {hazard.source_health}</small><p>{hazard.assurance.explanation}</p></div><div className="row-actions"><span className="badge amber">{hazard.lifecycle_status}</span><button onClick={() => void client.verify(hazard.hazard_id, "Authorized dashboard review")}>Verify</button></div></div>) : <Empty text="No pending observations returned" />}</section> }
 function Tasks({ tasks }: { tasks: import("./types").Task[] }) { return <section className="panel"><div className="panel-head"><div><h2>Maintenance tasks</h2><small>Task completion never resolves a hazard automatically</small></div></div>{tasks.length ? tasks.map((task) => <div className="hazard-row" key={task.task_id}><div><strong>{task.task_id} · {task.category}</strong><small>{task.road_segment_id} · {task.priority}</small></div><span className="badge blue-badge">{task.state}</span></div>) : <Empty text="No maintenance tasks returned" />}</section> }
 function Coverage({ summary }: { summary?: import("./types").Summary }) { return <section className="panel"><h2>Coverage intelligence</h2><p className="muted">Unknown coverage is not safe coverage. Road-length, source availability and monitored-time metrics remain separate.</p>{summary?.coverage?.length ? summary.coverage.map((item, index) => <div className="hazard-row" key={index}><div><strong>{String(item.source_id ?? "source")}</strong><small>{String(item.state ?? "unknown")}</small></div><span className="badge">{String(item.source_health ?? "unknown")}</span></div>) : <Empty text="Coverage data unavailable" />}</section> }
-function Analytics({ summary, speed }: { summary?: import("./types").Summary; speed?: import("./types").SpeedAnalytics }) { return <section className="panel"><h2>Safety analytics</h2><p className="muted">Only actual backend aggregates are shown. No crash-risk or accident-reduction claim is calculated.</p><div className="bar-chart">{Object.entries(summary?.counts ?? {}).map(([key, value]) => <div className="bar-item" key={key}><div className="bar" style={{ height: `${Math.max(8, Number(value) * 24)}px` }} /><small>{key.replaceAll("_", " ")}</small></div>)}</div><h3>Anonymous speed aggregates</h3>{speed ? <div className="speed-summary"><strong>Total {speed.total_measurements}</strong><span>Within {speed.within_limit}</span><span>Above {speed.above_limit}</span><span>Uncertain {speed.uncertain}</span><small>{speed.data_freshness} · synthetic</small></div> : <Empty text="Speed aggregate data unavailable" />}</section> }
+function Analytics({ summary, speed }: { summary?: import("./types").Summary; speed?: import("./types").SpeedAnalytics }) {
+  const counts = Object.entries(summary?.counts ?? {});
+  const peak = Math.max(0, ...counts.map(([, value]) => value));
+  return <section className="panel analytics">
+    <h2>Safety analytics</h2>
+    <p className="muted">Only actual backend aggregates are shown. No crash-risk or accident-reduction claim is calculated.</p>
+    {counts.length ? <div className="status-chart" role="list" aria-label="Hazards by status">
+      {counts.map(([key, value]) => <div className="status-column" role="listitem" key={key}>
+        {peak > 0 && <div className="status-track" aria-hidden="true">
+          <div style={{ height: `${value / peak * 100}%` }} />
+        </div>}
+        <strong>{value}</strong>
+        <span>{key.replaceAll("_", " ")}</span>
+      </div>)}
+    </div> : <Empty text="Hazard counts unavailable" />}
+    <h3>Anonymous speed aggregates</h3>
+    {speed ? <div className="speed-summary">
+      <div><strong>{speed.total_measurements}</strong>Total</div>
+      <div><strong>{speed.within_limit}</strong>Within limit</div>
+      <div><strong>{speed.above_limit}</strong>Above limit</div>
+      <div><strong>{speed.uncertain}</strong>Uncertain</div>
+      <small>{speed.data_freshness} · synthetic</small>
+    </div> : <Empty text="Speed aggregate data unavailable" />}
+  </section>;
+}
 function AuditPanel({ items }: { items: import("./types").Audit[] }) { return <section className="panel"><h2>Restricted audit centre</h2>{items.length ? items.map((item) => <div className="activity" key={item.action_id}><span className="dot blue"/><div><strong>{item.action_type} · {item.record_id}</strong><small>{item.actor_role} · {item.reason}</small></div></div>) : <Empty text="No audit records returned" />}</section> }
 function Empty({ text }: { text: string }) { return <div className="empty"><strong>{text}</strong><span>Unavailable data is not treated as zero.</span></div> }

@@ -16,5 +16,6 @@ RoadSentinel-debug.apk
 dashboard/node_modules/
 dashboard/dist/
 dashboard/*.tsbuildinfo
+data/chennai/*.gpkg
 mobile_app/.kotlin/
 .demo/

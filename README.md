@@ -1,19 +1,66 @@
-# ViaShield MVP handoff
+# Road Sentinel
 
-Milestone 1 is a loopback-only FastAPI service for synthetic stationary-vehicle obstruction events. It stores events in memory and publishes only verified events with known coverage and an unexpired validity window.
+Road Sentinel is a road hazard prevention prototype. The local demo uses synthetic events and an offline map. Earlier engineering documents and configuration keys use the name ViaShield.
 
-## Local setup
+## 1. Theme and problem
 
-Use an ARM64 Python 3.11+ environment:
+A truck stopped in an active lane can obstruct approaching traffic. A truck parked on the shoulder or waiting in congestion can look similar. The challenge is to flag a genuine obstruction early, avoid false warnings and withdraw an advisory when an authorized reviewer confirms the road has reopened.
+
+## 2. Solution overview
+
+Traffic operators review suspected hazards and decide whether the evidence supports an advisory. Maintenance teams record corrective work. Safety analysts inspect aggregate counts. The prototype demonstrates this workflow locally without sending public alerts.
+
+**Privacy First · Reliability First · Prevention First.** The demo uses road-level observations without vehicle identities or personal travel histories. Missing coverage never means a road is clear.
+
+## 3. How it works
+
+1. **Detect.** The [synthetic runner](scripts/run_phase9_demo.py) supplies simulated truck detections to the Python pipeline. The pipeline checks lane position and stationary duration.
+2. **Validate.** FastAPI receives the observation. The Safety Assurance Engine checks source health, evidence, direction, coverage and freshness. Confidence alone cannot authorize publication.
+3. **Verify.** An authorized operator reviews the candidate. An eligible, verified event appears in the local advisory feed.
+4. **Resolve.** A maintenance coordinator updates the inspection task. Authorized resolution withdraws the advisory. Expiry suppresses stale warnings without marking the incident resolved.
+5. **Inspect.** The React dashboard displays backend aggregates and a Leaflet map. The four map pins are independent demonstrations. Running the synthetic workflow does not move those pins or populate the browser session.
+
+## 4. Setup and run
+
+From the repository root in Windows PowerShell, use Python 3.13 and Node.js with npm. The local demo needs neither Docker nor camera hardware.
 
 ```powershell
-py -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
-\.\.venv\Scripts\python -m pytest
-\.\.venv\Scripts\python -m uvicorn app:app --host 127.0.0.1 --port 8000
+npm.cmd ci --prefix dashboard
+.\Start-Road-Sentinel.bat
 ```
 
-Ingestion requires `X-Source-Token`. The synthetic default is `local-synthetic-source`; set `ROADSENTINEL_SOURCE_TOKEN` for deployment. No personal data, GPS history, vehicle identity, raw video, database, or public alerting is included.
+Open the [authority console](http://127.0.0.1:5173/) using the configured `VIASHIELD_ADMIN_TOKEN` and the `traffic_authority_operator` role. The [demo guide](docs/DEMO_GUIDE.md) lists the local synthetic login. Check [API readiness](http://127.0.0.1:8000/ready) if the dashboard cannot connect. For manual startup, follow the Phase 2 and Phase 7 instructions below.
+
+Select **Map monitoring**, choose a district and click a red pin. The right panel describes the simulated problem. **My location** requests one browser location fix. The demo works without granting permission.
+
+## 5. Data or components
+
+| Input | Purpose and limits |
+| --- | --- |
+| Synthetic detection frames and calibration | Repeatable stopped-truck scenario. No real CCTV footage or trained-model inference is needed for this test. |
+| [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · ODbL | Local roads, water, land use and place labels for Chennai, Chengalpattu, Thiruvallur and Kanchipuram. The dashboard reads the generated files in `dashboard/public/districts/`. See the [data inventory](data/chennai/README.md) and [export script](scripts/export_district_map.py). |
+| Synthetic speed outcomes | Aggregate counts for within-limit, above-limit and uncertain readings. No individual speed history. |
+
+## 6. Results
+
+On 16 December 2026, **43 Python tests and 4 dashboard tests passed**. The production build succeeded. The in-memory demo produced one eligible advisory after verification and zero after resolution. An unauthenticated dashboard request returned HTTP 403.
+
+The browser check covered four district shortcuts and Analytics at 390 and 1366 px. The map needs the local district files. Location permission denial or a position outside the map bounds prevents a location marker. These tests do not establish field accuracy or accident reduction. See the [test commands, conditions and limitations](#road-sentinel-end-to-end-check--16-december-2026).
+
+## 7. Demo and pitch links
+
+- **Demo video** — No recording link supplied yet. Follow the [five-minute demo script](docs/HACKATHON_DEMO_SCRIPT.md) alongside the Phase 9 test instructions below.
+- **Pitch deck** — [RoadSentinel presentation on Canva](https://www.canva.com/d/bERp6bueupD31pY). Access depends on the deck's sharing settings.
+
+## 8. Team
+
+Git history credits **Vasanth-repos** with the offline Chennai mobile map, backend persistence integration, security hardening and YOLOX validation groundwork. Individual team members and their responsibilities have yet to be confirmed. The [team strategy](docs/TEAM_STRATEGY.md) describes planned roles.
+
+---
+
+## Engineering reference
 
 The engineering knowledge base is in `docs/`. Historical report material remains under `references/` and cannot override `AGENTS.md`.
 
@@ -66,7 +113,7 @@ The current machine has JDK 17, Android SDK, ADB and a project-local Gradle 8.9 
 
 ## Phase 7 authority dashboard
 
-The React/TypeScript authority prototype is in `dashboard/`. It provides backend-authenticated overview, verification queue, MapLibre local road view, maintenance tasks, coverage, analytics and restricted audit views. It does not expose raw CCTV, vehicle identity, GPS history or frontend-only authorization.
+The React/TypeScript authority prototype is in `dashboard/`. It provides a backend-authenticated overview, verification queue, Leaflet map, maintenance tasks, coverage, analytics and restricted audit views. The map reads local district files from `dashboard/public/districts/`. Its four demo pins are static examples independent of backend hazard counts.
 
 ```powershell
 cd dashboard
@@ -97,7 +144,32 @@ The controlled integration runner is `scripts/run_phase9_demo.py`. It executes s
 
 Convenience scripts are in `scripts/`: `setup.ps1`, `start.ps1`, `stop.ps1`, `check_health.ps1`, `test.ps1`, `start_demo.ps1` and `reset_demo.ps1`. Reset only removes local `.demo` logs/PIDs; it does not reset a database.
 
-Phase 9 is a development/hackathon prototype. Docker/PostGIS, real devices, radar, approved field footage, browser automation and public deployment remain blocked or deferred.
+### Road Sentinel end-to-end check — 16 December 2026
+
+Run these commands in PowerShell from the directory containing this README after local setup and dashboard dependency installation. Use the synthetic in-memory configuration. The demo runs its own FastAPI test instance and does not populate the running dashboard.
+
+```powershell
+.\Start-Road-Sentinel.bat --no-browser
+Invoke-RestMethod http://127.0.0.1:8000/ready
+& '.\.venv\Scripts\python.exe' -m scripts.run_phase9_demo
+& '.\.venv\Scripts\python.exe' -m pytest tests/test_end_to_end.py tests/test_dashboard.py tests/test_signboard.py tests/test_app.py tests/test_phase2.py tests/test_phase5.py tests/test_config.py -q --tb=short
+Push-Location dashboard
+npm.cmd test
+npm.cmd run build
+Pop-Location
+```
+
+| Check | Observed result |
+| --- | --- |
+| Launcher and access | Reused running services. Readiness returned `ready` with memory storage. Dashboard summary without credentials returned HTTP 403. |
+| Synthetic obstruction | Ingestion returned 201. Verification returned 200 and one advisory became eligible. Maintenance reached `awaiting_resolution_verification`. Authorized resolution returned 200 and the advisory count fell to zero. |
+| Speed feedback | Three synthetic measurements produced one within limit, one above and one uncertain. |
+| Automated checks | 43 Python tests passed across two runs. All 4 Vitest tests passed. The TypeScript and Vite production build succeeded. All 335 detail files referenced by the built map index parsed as JSON. |
+| Edge browser | The running dashboard returned HTTP 200 for authorized summary, queue, tasks and speed analytics requests. Overview displayed four metrics. All four district shortcuts opened their corresponding details without an error banner. Analytics showed eight status counts and four speed totals without page overflow at 390 and 1366 px. Sign-out returned to login. |
+
+To repeat the browser check, open [the local console](http://127.0.0.1:5173/) with the configured admin token and traffic authority operator role. Check Overview, then Map monitoring. Select Chennai, Chengalpattu, Thiruvallur and Kanchipuram in turn. Expect a stopped truck, pothole, waterlogging and roadworks respectively. Close each details panel. Check Analytics at both widths and sign out. Double-click `Start-Road-Sentinel.bat` to launch with the browser automatically.
+
+Starlette reported a TestClient deprecation warning. Rollup removed unsupported purity annotations in Zod. Neither warning prevented completion. The check did not cover cold startup, PostgreSQL/PostGIS, physical GPS, Android, live cameras, radar or model accuracy. The synthetic runner supplies detection events directly. No public warning was sent.
 
 ## Phase 10 controlled pilot readiness
 

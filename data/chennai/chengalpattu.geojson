@@ -1,0 +1,10 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "name": "Chengalpattu", "name_ta": "செங்கல்பட்டு", "place": "town", "source": "OpenStreetMap" },
+      "geometry": { "type": "Point", "coordinates": [79.9836371, 12.6840886] }
+    }
+  ]
+}

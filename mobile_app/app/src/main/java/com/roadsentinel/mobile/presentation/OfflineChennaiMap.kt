@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-private data class RoadLine(val points: List<Pair<Double, Double>>)
+private data class RoadLine(val points: List<Pair<Double, Double>>, val name: String)
 
 @Composable
 fun OfflineChennaiMap(modifier: Modifier = Modifier) {
@@ -39,7 +39,7 @@ fun OfflineChennaiMap(modifier: Modifier = Modifier) {
         val left = (size.width - mapWidth) / 2f
         val top = (size.height - mapHeight) / 2f
 
-        roads.forEach { road ->
+        roads.sortedBy { it.isMajorRoad() }.forEach { road ->
             if (road.points.size < 2) return@forEach
             val path = Path()
             road.points.forEachIndexed { index, point ->
@@ -47,7 +47,9 @@ fun OfflineChennaiMap(modifier: Modifier = Modifier) {
                 val y = top + ((maxLat - point.second).toFloat() * scale)
                 if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
-            drawPath(path, Color(0xFF9CB9C0), style = Stroke(width = 1.4f, cap = StrokeCap.Round))
+            val roadColor = if (road.isMajorRoad()) Color(0xFF2C7481) else Color(0xFF9CB9C0)
+            val roadWidth = if (road.isMajorRoad()) 3.2f else 1.25f
+            drawPath(path, roadColor, style = Stroke(width = roadWidth, cap = StrokeCap.Round))
         }
 
         val center = Offset(size.width * 0.53f, size.height * 0.52f)
@@ -64,17 +66,28 @@ private fun loadRoadLines(context: Context): List<RoadLine> = runCatching {
         for (index in 0 until features.length()) {
             val geometry = features.getJSONObject(index).optJSONObject("geometry") ?: continue
             when (geometry.optString("type")) {
-                "LineString" -> add(RoadLine(readLine(geometry.optJSONArray("coordinates"))))
+                "LineString" -> add(RoadLine(readLine(geometry.optJSONArray("coordinates")), roadName(features.getJSONObject(index))))
                 "MultiLineString" -> {
                     val lines = geometry.optJSONArray("coordinates") ?: continue
                     for (lineIndex in 0 until lines.length()) {
-                        add(RoadLine(readLine(lines.optJSONArray(lineIndex))))
+                        add(RoadLine(readLine(lines.optJSONArray(lineIndex)), roadName(features.getJSONObject(index))))
                     }
                 }
             }
         }
     }.filter { it.points.size > 1 }
 }.getOrDefault(emptyList())
+
+private fun roadName(feature: JSONObject): String =
+    feature.optJSONObject("properties")?.optString("road_name").orEmpty()
+
+private fun RoadLine.isMajorRoad(): Boolean {
+    val normalized = name.lowercase()
+    return normalized.contains("highway") || normalized.contains("road") ||
+        normalized.contains("salai") || normalized.contains("avenue") ||
+        normalized.contains("bypass") || normalized.contains("express") ||
+        normalized.contains("main")
+}
 
 private fun readLine(coordinates: JSONArray?): List<Pair<Double, Double>> {
     if (coordinates == null) return emptyList()
