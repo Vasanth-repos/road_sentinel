@@ -7,6 +7,7 @@ from typing import Literal
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from signboard.corridor import CorridorInput, CorridorResult, simulate
 from pydantic import BaseModel, ConfigDict, Field
 
 from .assurance import SafetyAssuranceEngine
@@ -80,6 +81,47 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
 
     def dashboard_dependency(role: str = Depends(admin_dependency)) -> str:
         return role
+
+    if app_settings.storage_mode == "memory":
+        from .video_demo import register_video_demo
+        register_video_demo(app, admin_dependency, app_settings, app_clock, operational_control)
+
+        from time import monotonic
+
+        preview = None
+
+        @app.post("/api/v1/dashboard/corridor-demo", response_model=CorridorResult)
+        async def corridor_demo(case: CorridorInput, request: Request, role: str = Depends(dashboard_dependency)):
+            nonlocal preview
+            if (role not in {"system_administrator", "traffic_authority_operator", "safety_analyst"}
+                    or not request.client or request.client.host not in {"127.0.0.1", "::1", "testclient"}):
+                raise HTTPException(403, "Local simulator access required")
+            preview = None
+            started = monotonic()
+            result = simulate(case, app_clock.now())
+            if (result.synthetic and result.board.synthetic and result.board.mode == "warning"
+                    and case.direction == "eastbound" and case.network == "online"):
+                preview = (result.evaluated_at, result.board.valid_until, started)
+            return result
+
+        @app.get("/api/v1/corridor-demo/preview")
+        async def corridor_preview(request: Request):
+            nonlocal preview
+            if not request.client or request.client.host not in {"127.0.0.1", "::1", "testclient"}:
+                raise HTTPException(403, "Local simulator access required")
+            remaining = 0
+            if preview:
+                issued, expires, started = preview
+                now = app_clock.now()
+                lifetime = (expires - issued).total_seconds()
+                if issued <= now < expires and 0 < lifetime <= 8:
+                    remaining = max(0, int(1000 * min((expires - now).total_seconds(),
+                                                      lifetime - (monotonic() - started))))
+                if not remaining:
+                    preview = None
+            return JSONResponse({"synthetic": True, "corridor": "village-east-v1",
+                                 "direction": "eastbound", "warning_ms": remaining},
+                                headers={"Cache-Control": "no-store"})
 
     @app.middleware("http")
     async def request_limits(request: Request, call_next):

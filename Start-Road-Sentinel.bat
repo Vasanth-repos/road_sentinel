@@ -36,7 +36,7 @@ if %tries% geq 20 (
     echo Startup timed out. Check the server windows and ports 8000 and 5173.
     goto failed
 )
-timeout /t 1 /nobreak >nul
+powershell.exe -NoProfile -NonInteractive -Command "Start-Sleep -Seconds 1"
 goto wait
 
 :ready

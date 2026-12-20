@@ -1,10 +1,24 @@
-export type SignboardDecision = { mode: string; display: string; reason: string };
+import { z } from "zod";
 
-export function decideSignboard(input: { speed: number; limit: number; uncertainty: number; targets: number; calibration: string; sensor: string; network: string; age: number }): SignboardDecision {
-  if (input.sensor !== "healthy" || input.calibration !== "valid" || input.age > 10) return { mode: "blank", display: "", reason: "Measurement unavailable or stale" };
-  if (input.network === "offline") return { mode: "static fallback", display: `SPEED LIMIT ${input.limit}`, reason: "Backend unavailable; verified local configuration only" };
-  if (input.targets !== 1) return { mode: "generic reminder", display: `SPEED LIMIT ${input.limit}`, reason: "Target attribution uncertain" };
-  if (input.speed + input.uncertainty <= input.limit) return { mode: "individual feedback", display: `${Math.round(input.speed)}  |  LIMIT ${input.limit}`, reason: "Measurement interval within verified limit" };
-  if (input.speed - input.uncertainty > input.limit) return { mode: "warning", display: "SLOW DOWN", reason: "Measurement interval above verified limit" };
-  return { mode: "blank", display: "", reason: "Measurement overlaps threshold; no overspeed claim" };
+const distribution = z.object({
+  samples: z.number().int().nonnegative(), median: z.number().nullable(), p85: z.number().nullable(),
+  above: z.number(), within: z.number(), uncertain: z.number(),
+});
+export const corridorSchema = z.object({
+  synthetic: z.literal(true), corridor: z.literal("village-east-v1"),
+  evaluated_at: z.string().datetime({offset:true}),
+  board: z.object({
+    synthetic: z.literal(true), message: z.string().regex(/^(?:SLOW DOWN|SPEED LIMIT \d+|\d+  \|  LIMIT \d+|)$/),
+    mode: z.enum(["blank","individual_feedback","warning","static_fallback","generic_reminder"]),
+    reason_codes: z.array(z.string()), valid_until: z.string().datetime({offset:true}),
+  }),
+  stations: z.array(z.object({site:z.string(),before:distribution,after:distribution})),
+  review: z.string(),
+});
+
+export type Corridor = z.infer<typeof corridorSchema>;
+
+export function displayMs(result: Corridor, latency: number) {
+  const ttl = Date.parse(result.board.valid_until) - Date.parse(result.evaluated_at);
+  return result.board.mode === "blank" ? 0 : Math.max(0, Math.min(8000, ttl) - latency);
 }

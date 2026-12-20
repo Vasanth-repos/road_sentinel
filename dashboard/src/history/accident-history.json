@@ -1,0 +1,16 @@
+{
+  "districtSource": "https://tnsta.gov.in/pdfpage/pdfpage_tn_3zDPDGG_2025_08_06.pdf#page=13",
+  "districtPeriod": "Jan–Jun 2025 · Provisional",
+  "districts": [
+    {"name":"Chennai City","point":[13.080092,80.280798],"crashes":2016,"deaths":231},
+    {"name":"Chengalpattu","point":[12.684089,79.983637],"crashes":1856,"deaths":397},
+    {"name":"Thiruvallur","point":[13.139422,79.907084],"crashes":1298,"deaths":297},
+    {"name":"Kancheepuram","point":[12.836393,79.70533],"crashes":643,"deaths":158}
+  ],
+  "siteSource": "https://morth.gov.in/backend/documents/uploaded/20-Additional_Road_Accident_Black_Spots_identified_based_on_2014_fatalities_on_National_Highways_OM_dated_18_1_2016.pdf#page=14",
+  "sitePeriod": "2014 · NH 45 · Kancheepuram as reported",
+  "sites": [
+    {"code":"TN-101","name":"Achirupakkam – Nadu Palani Arch","area":"Acharapakkam","point":[12.407675,79.817243],"deaths":10},
+    {"code":"TN-102","name":"Sriperumbudur Junction at Singarperun Koil","area":"Singaperumal Koil","point":[12.761204,80.004071],"deaths":11}
+  ]
+}

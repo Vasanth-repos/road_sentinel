@@ -49,6 +49,9 @@ class MotionEstimator:
             state = MotionState.slowing
         else:
             state = MotionState.moving
+        if state in {MotionState.moving, MotionState.slowing, MotionState.uncertain}:
+            history[:] = history[-1:] if tracking_stable else []
+            duration = 0.0
         return MotionEstimate(state, displacement, duration, len(history), tracking_stable)
 
     def forget(self, track_id: int) -> None:

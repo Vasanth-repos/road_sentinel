@@ -1,100 +1,199 @@
 package com.roadsentinel.mobile.presentation
 
 import android.content.Context
+import com.roadsentinel.mobile.domain.DemoRoute
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import androidx.compose.foundation.Canvas
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import android.graphics.Bitmap
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import org.json.JSONArray
-import org.json.JSONObject
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.DataInputStream
+import kotlin.math.min
 
-private data class RoadLine(val points: List<Pair<Double, Double>>, val name: String)
+private class Feature(val name: String, val rings: Array<FloatArray>, val bounds: RectF)
+private typealias Layers = List<List<Feature>>
 
-@Composable
-fun OfflineChennaiMap(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val roads = remember { loadRoadLines(context) }
+private object Chennai {
+    private var cache: Layers? = null
 
-    Canvas(modifier) {
-        drawRect(Color(0xFFEAF3F5))
-        if (roads.isEmpty()) return@Canvas
-
-        val allPoints = roads.flatMap { it.points }
-        val minLon = allPoints.minOf { it.first }
-        val maxLon = allPoints.maxOf { it.first }
-        val minLat = allPoints.minOf { it.second }
-        val maxLat = allPoints.maxOf { it.second }
-        val lonRange = (maxLon - minLon).coerceAtLeast(0.0001)
-        val latRange = (maxLat - minLat).coerceAtLeast(0.0001)
-        val padding = 22f
-        val scale = minOf((size.width - padding * 2) / lonRange.toFloat(), (size.height - padding * 2) / latRange.toFloat())
-        val mapWidth = lonRange.toFloat() * scale
-        val mapHeight = latRange.toFloat() * scale
-        val left = (size.width - mapWidth) / 2f
-        val top = (size.height - mapHeight) / 2f
-
-        roads.sortedBy { it.isMajorRoad() }.forEach { road ->
-            if (road.points.size < 2) return@forEach
-            val path = Path()
-            road.points.forEachIndexed { index, point ->
-                val x = left + ((point.first - minLon).toFloat() * scale)
-                val y = top + ((maxLat - point.second).toFloat() * scale)
-                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    @Synchronized
+    fun load(context: Context): Layers {
+        cache?.let { return it }
+        return DataInputStream(context.assets.open("chennai_map.bin").buffered(65536)).use { input ->
+            List(19) {
+                List(input.readInt()) {
+                    val label = ByteArray(input.readUnsignedShort())
+                    input.readFully(label)
+                    var left = Float.MAX_VALUE
+                    var top = Float.MAX_VALUE
+                    var right = -Float.MAX_VALUE
+                    var bottom = -Float.MAX_VALUE
+                    val rings = Array(input.readInt()) {
+                        val points = FloatArray(input.readInt() * 2)
+                        for (i in points.indices step 2) {
+                            val x = input.readInt().toFloat()
+                            val y = input.readInt().toFloat()
+                            points[i] = x
+                            points[i+1] = y
+                            left = minOf(left,x)
+                            top = minOf(top,y)
+                            right = maxOf(right,x)
+                            bottom = maxOf(bottom,y)
+                        }
+                        points
+                    }
+                    Feature(if (label.isEmpty()) "" else label.decodeToString(), rings, RectF(left,top,right,bottom))
+                }
             }
-            val roadColor = if (road.isMajorRoad()) Color(0xFF2C7481) else Color(0xFF9CB9C0)
-            val roadWidth = if (road.isMajorRoad()) 3.2f else 1.25f
-            drawPath(path, roadColor, style = Stroke(width = roadWidth, cap = StrokeCap.Round))
-        }
-
-        val center = Offset(size.width * 0.53f, size.height * 0.52f)
-        drawCircle(Color(0xFF008C95).copy(alpha = 0.18f), radius = 15f, center = center)
-        drawCircle(Color(0xFF008C95), radius = 6f, center = center)
-        drawCircle(Color.White, radius = 2.5f, center = center)
+        }.also { cache = it }
     }
 }
 
-private fun loadRoadLines(context: Context): List<RoadLine> = runCatching {
-    val root = JSONObject(context.assets.open("chennai_roads.geojson").bufferedReader().use { it.readText() })
-    val features = root.getJSONArray("features")
-    buildList {
-        for (index in 0 until features.length()) {
-            val geometry = features.getJSONObject(index).optJSONObject("geometry") ?: continue
-            when (geometry.optString("type")) {
-                "LineString" -> add(RoadLine(readLine(geometry.optJSONArray("coordinates")), roadName(features.getJSONObject(index))))
-                "MultiLineString" -> {
-                    val lines = geometry.optJSONArray("coordinates") ?: continue
-                    for (lineIndex in 0 until lines.length()) {
-                        add(RoadLine(readLine(lines.optJSONArray(lineIndex)), roadName(features.getJSONObject(index))))
-                    }
-                }
+private val palette = intArrayOf(
+    0xfff6f4ed.toInt(), 0xffe8e8e5.toInt(), 0xffe0dae4.toInt(), 0xfff4e0dc.toInt(),
+    0xfff4ebd5.toInt(), 0xffbadfae.toInt(), 0xffffeab1.toInt(), 0xff9dd5eb.toInt(),
+    0xff8acbe4.toInt(), 0xff9894a0.toInt(), 0xffffffff.toInt(), 0xffffffff.toInt(),
+    0xffffd36e.toInt(), 0xffffa560.toInt(), 0xffeb776a.toInt()
+)
+private val widths = floatArrayOf(2.5f,1f,1.2f,1.7f,2.2f,2.8f,3.4f)
+
+private fun Canvas.renderMap(data: Layers, center: Offset, zoom: Float, density: Float) {
+    drawColor(0xffb1ddea.toInt())
+    val scale = min(width / 17200f, height / 10500f) * zoom
+    val dx = width / 2f - center.x * scale
+    val dy = height / 2f - center.y * scale
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    val path = Path()
+    val view = RectF(-dx / scale, -dy / scale, (width-dx)/scale, (height-dy)/scale)
+    val labels = mutableListOf<RectF>()
+    val names = mutableSetOf<String>()
+    fun visible(b: RectF) = b.left <= view.right && b.right >= view.left && b.top <= view.bottom && b.bottom >= view.top
+    for (layer in palette.indices) {
+        if (layer == 10 && zoom < 1.65f) continue
+        paint.color = palette[layer]
+        paint.style = if (layer < 8) Paint.Style.FILL else Paint.Style.STROKE
+        if (layer >= 8) paint.strokeWidth = density * widths[layer-8] * min(2f, .72f + zoom * .12f)
+        paint.strokeCap = Paint.Cap.ROUND
+        for (feature in data[layer]) {
+            if (!visible(feature.bounds)) continue
+            path.rewind()
+            path.fillType = Path.FillType.EVEN_ODD
+            for (points in feature.rings) {
+                path.moveTo(dx + points[0]*scale, dy + points[1]*scale)
+                for (i in 2 until points.size step 2) path.lineTo(dx + points[i]*scale, dy + points[i+1]*scale)
+                if (layer < 8) path.close()
             }
+            drawPath(path, paint)
         }
-    }.filter { it.points.size > 1 }
-}.getOrDefault(emptyList())
-
-private fun roadName(feature: JSONObject): String =
-    feature.optJSONObject("properties")?.optString("road_name").orEmpty()
-
-private fun RoadLine.isMajorRoad(): Boolean {
-    val normalized = name.lowercase()
-    return normalized.contains("highway") || normalized.contains("road") ||
-        normalized.contains("salai") || normalized.contains("avenue") ||
-        normalized.contains("bypass") || normalized.contains("express") ||
-        normalized.contains("main")
+    }
+    paint.textAlign = Paint.Align.CENTER
+    for (layer in listOf(15,16,17,18,14,13,12,11,10)) {
+        if (layer == 18 && zoom < 2 || layer < 15 && zoom < 3 || layer == 10 && zoom < 12) continue
+        paint.isFakeBoldText = layer >= 15
+        paint.textSize = density * when(layer) { 15 -> 17f; 16,17 -> 12f; else -> 10f }
+        for (feature in data[layer]) {
+            if (!visible(feature.bounds) || feature.name.isBlank() || feature.name in names) continue
+            val points = feature.rings[0]
+            val i = points.size / 4 * 2
+            val x = dx + points[i]*scale
+            val y = dy + points[i+1]*scale
+            val half = paint.measureText(feature.name)/2 + density*5
+            val rect = RectF(x-half,y-paint.textSize,x+half,y+6*density)
+            if (rect.left < 0 || rect.right > width || rect.top < 0 || rect.bottom > height ||
+                labels.any { RectF.intersects(it,rect) }) continue
+            labels.add(rect)
+            names.add(feature.name)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 3*density
+            paint.color = android.graphics.Color.WHITE
+            drawText(feature.name,x,y,paint)
+            paint.style = Paint.Style.FILL
+            paint.color = if (layer >= 15) 0xff243c55.toInt() else 0xff525c70.toInt()
+            drawText(feature.name,x,y,paint)
+        }
+    }
 }
 
-private fun readLine(coordinates: JSONArray?): List<Pair<Double, Double>> {
-    if (coordinates == null) return emptyList()
-    return buildList {
-        for (index in 0 until coordinates.length()) {
-            val coordinate = coordinates.optJSONArray(index) ?: continue
-            if (coordinate.length() >= 2) add(coordinate.optDouble(0) to coordinate.optDouble(1))
+@Composable
+fun OfflineChennaiMap(modifier: Modifier = Modifier, interactive: Boolean = false, route: DemoRoute? = null, progress: Int = 0, showDemo: Boolean = false) {
+    val context = LocalContext.current.applicationContext
+    val data = produceState<Layers?>(null, context) {
+        value = withContext(Dispatchers.Default) {
+            try { Chennai.load(context) } catch (_: java.io.IOException) { emptyList() }
+        }
+    }.value
+    if (data.isNullOrEmpty()) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Text(if (data == null) "Loading Chennai roads..." else "Offline map unavailable")
+        }
+        return
+    }
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var center by remember { mutableStateOf(Offset.Zero) }
+    Box(modifier.clipToBounds()) {
+        val gestures = if (!interactive) Modifier else Modifier.pointerInput(Unit) {
+            detectTransformGestures { anchor, pan, factor, _ ->
+                val next = (zoom * factor).coerceIn(.65f, 32f)
+                val scale = min(size.width / 17200f, size.height / 10500f)
+                val offset = anchor - Offset(size.width/2f,size.height/2f)
+                val target = center + offset / (scale * zoom) - (offset + pan) / (scale * next)
+                center = Offset(target.x.coerceIn(-14000f,7000f),target.y.coerceIn(-14000f,18500f))
+                zoom = next
+            }
+        }
+        var viewport by remember { mutableStateOf(IntSize.Zero) }
+        val density = LocalDensity.current.density
+        val bitmap = remember(viewport) {
+            if (viewport.width > 0 && viewport.height > 0)
+                Bitmap.createBitmap(viewport.width, viewport.height, Bitmap.Config.ARGB_8888)
+            else null
+        }
+        Canvas(Modifier.fillMaxSize().onSizeChanged { viewport = it }.then(gestures)) {
+            if (bitmap != null) {
+                val canvas = Canvas(bitmap)
+                if (route == null) {
+                    canvas.renderMap(data, center, zoom, density)
+                } else {
+                    val left = route.points.minOf { it.x }
+                    val top = route.points.minOf { it.y }
+                    val right = route.points.maxOf { it.x }
+                    val bottom = route.points.maxOf { it.y }
+                    val mid = Offset((left + right)/2, (top + bottom)/2)
+                    val fit = min(size.width/(right-left+1),size.height/(bottom-top+1)) * .72f
+                    val base = min(size.width/17200f,size.height/10500f)
+                    canvas.renderMap(data, mid, fit/base, density)
+                    canvas.drawRoute(route, progress, size.width/2-mid.x*fit, size.height/2-mid.y*fit, fit, density, showDemo)
+                }
+                drawContext.canvas.nativeCanvas.drawBitmap(bitmap, 0f, 0f, null)
+            }
+        }
+        if (interactive) {
+            Column(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalAlignment = Alignment.End) {
+                FilledTonalButton(contentPadding = PaddingValues(horizontal = 8.dp), onClick = { zoom = minOf(32f, zoom*1.6f) }) { Text("+ Zoom") }
+                FilledTonalButton(contentPadding = PaddingValues(horizontal = 8.dp), onClick = { zoom = maxOf(.65f, zoom/1.6f) }) { Text("− Zoom") }
+                FilledTonalButton(contentPadding = PaddingValues(horizontal = 8.dp), onClick = { center = Offset.Zero; zoom = 1f }) { Text("Reset") }
+            }
+        }
+        Surface(Modifier.align(Alignment.BottomStart)) {
+            Text("© OpenStreetMap contributors · ODbL", Modifier.padding(horizontal = 5.dp), style = MaterialTheme.typography.labelSmall)
         }
     }
 }

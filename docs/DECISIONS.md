@@ -83,3 +83,9 @@ Stop continuous optimization at the readiness gate while migration persistence, 
 ## 2026-12-14 — Stage 16.2 security boundary
 
 Keep local synthetic header tokens only for loopback demonstrations. Harden token comparison, CORS and response headers now, but do not invent a production identity/session system without approved persistent security-state schema, key provisioning and independent review. Public deployment remains disabled.
+
+## 2026-12-20 — Rural approach simulation
+
+Keep sign decisions in Python. The authenticated local POST `/api/v1/dashboard/corridor-demo` returns an expiring synthetic message and independent before/after distributions. The browser subtracts request latency from the display lifetime. The simulation rejects extra fields and does not write to the advisory feed or analytics store.
+
+Use a single fictional eastbound village approach with user-adjustable test limits. Sample age must be nonnegative and below ten seconds. Invalid limits suppress comparisons. Each available distribution uses 60 generated measurements with a fixed uncertainty of 2 km/h. P85 uses nearest rank. An absent counter yields null speeds. A crossing P85 that fails to decrease prompts review only. No individual vehicle is matched between sites.

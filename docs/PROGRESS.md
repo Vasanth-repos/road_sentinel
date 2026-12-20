@@ -232,3 +232,17 @@ Phase 2 backend foundation is complete for review. Thresholds and safety behavio
 - Fixed persisted lifecycle history reconstruction and ensured every missing transition is written exactly once during repository updates.
 - Latest isolated E2E result: authenticated ingest 201, duplicate 409, unverified advisory withheld, authorized verification enabled one advisory, authorized resolution withdrew it, and four lifecycle rows survived PostGIS restart.
 - Python regression result after fixes: 68 passed, 1 existing Starlette/httpx warning.
+
+## 2026-12-20 — Stages 17.1–17.4 rural speed demonstration
+
+- Open [Rural speeds](http://127.0.0.1:5173/?tab=Rural%20speeds) with the local in-memory API as a traffic authority operator, safety analyst or system administrator. Select Play 9 scenes or change one measurement. Resample after expiry.
+- Compare upstream, board and crossing distributions. Switch between sustained slowdown, rebound and missing crossing data. These are seeded independent batches. No field or crash reduction claim is supported.
+- Edge checks covered all nine presets, both alternate crossing scenarios and widths of 390 and 1440 pixels. Dashboard build passed.
+- From the project root, run `python -m pytest tests/test_signboard.py tests/test_corridor.py tests/test_dashboard.py tests/test_video_demo.py -q` in the project environment. 33 passed with one Starlette deprecation warning. In dashboard run `npm test -- src/signboardDecision.test.ts` for the four passing client checks.
+- No Android synchronization, external warning, physical board or radar connection. Network loss is a simulated input. The browser still needs the local API.
+
+## 2026-12-20 — Stage 17.5 Android village preview
+
+- Run Start-Road-Sentinel.bat with the updated in-memory API. From mobile_app run `adb install -r app/build/outputs/apk/debug/app-debug.apk` and `adb reverse tcp:8000 tcp:8000`. Enable simulation and open Driving mode → Village crossing / USB speed demo. Start the approach and resample an eastbound warning in Rural speeds before the board.
+- The debug screen polls the latest local simulator decision while foregrounded before the simulated 300 m board. The crossing is at 500 m. Only a synthetic warning duration, route and direction cross the bridge. No speed, GPS, public advisory or system notification is involved.
+- 23 corridor and signboard tests passed with one Starlette deprecation warning. Debug APK built. Six driving tests and one privacy test passed. Local HTTP preview dropped from 1794 ms to zero after three seconds. Physical USB validation pending because ADB listed no devices.

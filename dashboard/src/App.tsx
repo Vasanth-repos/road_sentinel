@@ -1,28 +1,128 @@
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Role } from "./types";
 import { ApiClient } from "./api";
 import { MapPanel } from "./MapPanel";
+import { VideoDemo } from "./VideoDemo";
 import { SignboardSimulator } from "./SignboardSimulator";
 
 const roles: Role[] = ["system_administrator", "traffic_authority_operator", "maintenance_coordinator", "safety_analyst", "auditor"];
 
-export default function App() {
-  const [token, setToken] = useState(""); const [role, setRole] = useState<Role>("traffic_authority_operator"); const [connected, setConnected] = useState(false); const [tab, setTab] = useState(new URLSearchParams(window.location.search).get("tab") || "Overview");
-  const client = useMemo(() => new ApiClient(import.meta.env.VITE_API_URL || "http://127.0.0.1:8000", token, role), [token, role]);
-  const summary = useQuery({ queryKey: ["summary", token, role], queryFn: () => client.summary(), enabled: connected && token.length > 0, refetchInterval: 30000 });
-  const queue = useQuery({ queryKey: ["queue", token, role], queryFn: () => client.queue(), enabled: connected && token.length > 0, refetchInterval: 30000 });
-  const tasks = useQuery({ queryKey: ["tasks", token, role], queryFn: () => client.tasks(), enabled: connected && token.length > 0 });
-  const audit = useQuery({ queryKey: ["audit", token, role], queryFn: () => client.audit(), enabled: connected && token.length > 0 && ["auditor", "system_administrator", "safety_analyst"].includes(role) });
-  const speedAnalytics = useQuery({ queryKey: ["speed-analytics", token, role], queryFn: () => client.speedAnalytics(), enabled: connected && token.length > 0 });
-  if (!connected) return <Login token={token} setToken={setToken} role={role} setRole={setRole} onConnect={() => setConnected(true)} />;
-  if (tab === "Signboard simulator") return <SignboardSimulator onExit={() => setTab("Overview")} />;
-  const error = summary.error || queue.error || tasks.error;
-  return <div className="app-shell"><aside><div className="brand"><span className="brand-mark">RS</span><div><strong>Road Sentinel</strong><small>Authority console</small></div></div><nav>{["Overview", "Verification queue", "Map monitoring", "Maintenance", "Coverage", "Analytics", "Audit centre"].map((item) => <button className={tab === item ? "nav-active" : ""} onClick={() => setTab(item)} key={item}>{item}</button>)}</nav><div className="sidebar-foot"><span>{role.replaceAll("_", " ")}</span><button onClick={() => setConnected(false)}>Sign out</button></div></aside><main><header><div><p className="eyebrow">Prevent Before Impact</p><h1>{tab}</h1></div><div className="header-status"><span className="dot"/> Synthetic data · {summary.data ? summary.data.data_freshness : "syncing"}<button className="ghost" onClick={() => { void summary.refetch(); void queue.refetch(); void speedAnalytics.refetch(); }}>Refresh</button></div></header>{error && <div className="error-banner">Backend unavailable or unauthorized. Live dashboard values are not shown. <button onClick={() => setConnected(false)}>Change credentials</button></div>}{tab === "Overview" && <Overview summary={summary.data} queueCount={queue.data?.length ?? 0} />} {tab === "Verification queue" && <Queue hazards={queue.data ?? []} client={client} />} {tab === "Map monitoring" && <MapPanel hazards={queue.data ?? []} />} {tab === "Maintenance" && <Tasks tasks={tasks.data ?? []} />} {tab === "Coverage" && <Coverage summary={summary.data} />} {tab === "Analytics" && <Analytics summary={summary.data} speed={speedAnalytics.data} />} {tab === "Audit centre" && <AuditPanel items={audit.data ?? []} />} </main></div>;
+const navigation = [
+  ["Overview","M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
+  ["Verification queue","M9 5H4v16h16V5h-5 M9 3h6v4H9z M8 14l3 3 5-6"],
+  ["Map monitoring","M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2z M9 3v15 M15 6v15"],
+  ["Video demo","M3 5h13v14H3z M16 10l6-4v12l-6-4"],
+  ["Maintenance","M21 6a6 6 0 0 1-8 8l-7 7-3-3 7-7a6 6 0 0 1 8-8l-4 4 3 3z"],
+  ["Coverage","M12 12h.01 M8 8a6 6 0 0 0 0 8 M16 8a6 6 0 0 1 0 8 M5 5a10 10 0 0 0 0 14 M19 5a10 10 0 0 1 0 14"],
+  ["Analytics","M3 3v18h18 M8 16v-5 M13 16V5 M18 16V9"],
+  ["Audit centre","M12 2l9 4v6q-1 7-9 10-8-3-9-10V6z M8 12l3 3 5-6"],
+  ["Rural speeds","M3 18a10 10 0 1 1 18 0H3z M12 14l5-6 M7 11l-1-1 M12 7V5"]
+];
+
+function Icon({path}: {path: string}) {
+  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg>;
 }
 
-function Login({ token, setToken, role, setRole, onConnect }: { token: string; setToken: (value: string) => void; role: Role; setRole: (value: Role) => void; onConnect: () => void }) { return <div className="login"><div className="login-card"><span className="brand-mark">RS</span><h1>Road Sentinel</h1><p>Authorized road safety command centre</p><label>Admin token<input type="password" value={token} onChange={(event) => setToken(event.target.value)} placeholder="Enter backend token" /></label><label>Role<select value={role} onChange={(event) => setRole(event.target.value as Role)}>{roles.map((item) => <option key={item}>{item}</option>)}</select></label><button className="primary" onClick={onConnect} disabled={!token}>Open console</button><small>Prototype access. Credentials are held in memory and never embedded in the frontend bundle.</small></div></div> }
-function Overview({ summary, queueCount }: { summary?: import("./types").Summary; queueCount: number }) { const counts = summary?.counts ?? {}; return <><section className="metric-grid">{[["Active verified hazards", counts.active ?? 0, "Live eligible records"], ["Pending verification", queueCount, "Requires authorized review"], ["Under investigation", counts.under_investigation ?? 0, "Closed-loop follow-up"], ["Expired unresolved", counts.expired ?? 0, "Not automatically resolved"]].map(([label, value, hint]) => <article className="metric" key={String(label)}><span>{label}</span><strong>{String(value)}</strong><small>{hint}</small></article>)}</section><div className="two-column"><section className="panel"><div className="panel-head"><div><h2>Operational map</h2><small>Road-level metadata only · no raw CCTV</small></div><span className="badge amber">Synthetic prototype</span></div><MapPanel hazards={[]} /></section><section className="panel"><div className="panel-head"><div><h2>Recent authorized activity</h2><small>{summary?.data_freshness ?? "Unavailable"}</small></div></div>{summary?.recent_activity?.length ? summary.recent_activity.map((item, index) => <div className="activity" key={index}><span className="dot blue"/><div><strong>{String(item.action_type ?? "Action")}</strong><small>{String(item.outcome ?? "Recorded")}</small></div></div>) : <Empty text="No activity data available" />}</section></div></> }
+function Brand() {
+  return <div className="brand"><img className="brand-wordmark" src={import.meta.env.BASE_URL + "road-sentinel-wordmark.png"} alt="Road Sentinel"/></div>;
+}
+
+function readTab() {
+  const value = new URLSearchParams(window.location.search).get("tab");
+  if (value === "Signboard simulator") return "Rural speeds";
+  return navigation.find(([name]) => name === value)?.[0] ?? "Overview";
+}
+
+export default function App() {
+  const [token, setToken] = useState(""); const [role, setRole] = useState<Role>("traffic_authority_operator"); const [connected, setConnected] = useState(false); const [tab, setTab] = useState(readTab);
+  const cache = useQueryClient();
+  const [checking, setChecking] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const [session, setSession] = useState(0);
+  useEffect(() => {
+    const restore = () => setTab(readTab());
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+  function navigate(item: string) {
+    if (tab === item) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", item);
+    window.history.pushState(null, "", url);
+    setTab(item);
+  }
+  function signOut() {
+    setConnected(false);
+    setToken("");
+    setLoginError("");
+    cache.clear();
+  }
+  const client = useMemo(() => new ApiClient(import.meta.env.VITE_API_URL || "http://127.0.0.1:8000", token, role), [token, role]);
+  const summary = useQuery({ queryKey: ["summary", session, role], queryFn: () => client.summary(), enabled: connected && token.length > 0, refetchInterval: 30000 });
+  const queue = useQuery({ queryKey: ["queue", session, role], queryFn: () => client.queue(), enabled: connected && token.length > 0, refetchInterval: 30000 });
+  const tasks = useQuery({ queryKey: ["tasks", session, role], queryFn: () => client.tasks(), enabled: connected && token.length > 0 });
+  const audit = useQuery({ queryKey: ["audit", session, role], queryFn: () => client.audit(), enabled: connected && token.length > 0 && ["auditor", "system_administrator", "safety_analyst"].includes(role) });
+  const speedAnalytics = useQuery({ queryKey: ["speed-analytics", session, role], queryFn: () => client.speedAnalytics(), enabled: connected && token.length > 0 });
+  const accessForm = <Login token={token} setToken={setToken} role={role} setRole={setRole} checking={checking} error={loginError} onConnect={async () => {
+    if (checking) return;
+    setChecking(true);
+    setLoginError("");
+    try {
+      const initial = await client.summary(AbortSignal.timeout(10000));
+      cache.setQueryData(["summary", session + 1, role], initial);
+      setSession(session + 1);
+      setConnected(true);
+    } catch {
+      setLoginError("Could not open the console. Check the API connection, role and token.");
+    } finally {
+      setChecking(false);
+    }
+  }} />;
+  const error = summary.error || queue.error || tasks.error;
+  const refreshing = summary.isFetching || queue.isFetching || speedAnalytics.isFetching;
+  return <div className="app-shell">
+    <aside>
+      <Brand/>
+      <nav aria-label="Console">
+        {navigation.map(([item, path]) => <button className={tab === item ? "nav-active" : ""} aria-current={tab === item ? "page" : undefined}
+          onClick={() => navigate(item)} key={item}><Icon path={path}/>{item}</button>)}
+      </nav>
+      <div className="sidebar-foot">
+        <span>{connected ? role.replaceAll("_", " ") : "Public workspace"}</span>
+        {connected && <button onClick={signOut}><Icon path="M10 4H4v16h6 M9 12h12 M17 8l4 4-4 4"/>Sign out</button>}
+      </div>
+    </aside>
+    <main>
+      <header>
+        <div><p className="eyebrow">Road safety operations</p><h1>{tab}</h1></div>
+        <div className="header-status">
+          <span className="environment">{!connected ? "Public view" : error ? "Data unavailable" : summary.data?.data_freshness ?? "Connecting"}</span>
+          {connected && <button className="ghost" disabled={refreshing} onClick={() => {
+            void summary.refetch(); void queue.refetch(); void speedAnalytics.refetch(); void tasks.refetch();
+            if (audit.isEnabled) void audit.refetch();
+          }}><Icon path="M20 10a8 8 0 1 0-1 7 M20 4v6h-6"/>{refreshing ? "Syncing" : "Refresh"}</button>}
+        </div>
+      </header>
+      {!connected ? (tab === "Overview" || tab === "Map monitoring") ? <section className="panel public-map"><div className="panel-head"><div><h2>Regional road map</h2><small>Chennai, Chengalpattu, Tiruvallur and Kanchipuram</small></div></div><MapPanel /></section> : accessForm : <>{(tab === "Signboard simulator" || tab === "Rural speeds") && <SignboardSimulator client={client} />}
+      {error && <div className="error-banner">Backend unavailable or unauthorized. Live dashboard values are not shown. <button onClick={signOut}>Change credentials</button></div>}{tab === "Overview" && <Overview summary={summary.data} queueCount={queue.isSuccess ? queue.data.length : undefined} />} {tab === "Verification queue" && <Queue hazards={queue.data ?? []} client={client} />} {tab === "Map monitoring" && <MapPanel />} {tab === "Video demo" && <VideoDemo client={client} />} {tab === "Maintenance" && <Tasks tasks={tasks.data ?? []} />} {tab === "Coverage" && <Coverage summary={summary.data} />} {tab === "Analytics" && <Analytics summary={summary.data} speed={speedAnalytics.data} />} {tab === "Audit centre" && <AuditPanel items={audit.data ?? []} />}</>} </main></div>;
+}
+
+function Login({ token, setToken, role, setRole, onConnect, checking, error }: { token: string; setToken: (value: string) => void; role: Role; setRole: (value: Role) => void; onConnect: () => void; checking: boolean; error: string }) { return <div className="panel operator-access"><form className="login-card" onSubmit={e=>{ e.preventDefault(); if(token) onConnect(); }}>
+      <h2>Operator access</h2>
+      <p>This tool requires your assigned role and access token.</p>
+      {error && <p role="alert">{error}</p>}
+      <label>Role<select disabled={checking} value={role} onChange={e=>setRole(e.target.value as Role)}>
+        {roles.map(item=><option key={item} value={item}>{item.replaceAll("_"," ")}</option>)}
+      </select></label>
+      <label>Admin token<input disabled={checking} type="password" autoComplete="current-password" value={token} onChange={e=>setToken(e.target.value)} placeholder="Enter your token" required/></label>
+      <button className="primary" disabled={!token || checking}>{checking ? "Checking access…" : "Unlock tool"} <Icon path="M4 12h16 M14 6l6 6-6 6"/></button>
+      <small>Prototype access. Credentials are held in memory only.</small>
+    </form>
+  </div>
+}
+
+function Overview({ summary, queueCount }: { summary?: import("./types").Summary; queueCount?: number }) { const counts = summary?.counts ?? {}; return <><section className="metric-grid">{[["Active verified hazards", counts.active ?? 0, "Live eligible records"], ["Pending verification", queueCount, "Requires authorized review"], ["Under investigation", counts.under_investigation ?? 0, "Closed-loop follow-up"], ["Expired unresolved", counts.expired ?? 0, "Not automatically resolved"]].map(([label, value, hint], i) => <article className="metric" key={String(label)}><span><Icon path={navigation[[7,1,5,4][i]][1]}/>{label}</span><strong>{summary && value != null ? String(value) : "\u2014"}</strong><small>{hint}</small></article>)}</section><div className="two-column"><section className="panel"><div className="panel-head"><div><h2>Crash history</h2><small>Published reports · Historical data</small></div><span className="badge amber">Archive</span></div><MapPanel /></section><section className="panel"><div className="panel-head"><div><h2>Recent authorized activity</h2><small>{summary?.data_freshness ?? "Unavailable"}</small></div></div>{summary?.recent_activity?.length ? summary.recent_activity.map((item, index) => <div className="activity" key={index}><span className="dot blue"/><div><strong>{String(item.action_type ?? "Action")}</strong><small>{String(item.outcome ?? "Recorded")}</small></div></div>) : <Empty text="No activity data available" />}</section></div></> }
 function Queue({ hazards, client }: { hazards: import("./types").Hazard[]; client: ApiClient }) { return <section className="panel"><div className="panel-head"><div><h2>Verification queue</h2><small>Unverified observations remain ineligible for public advisories</small></div></div>{hazards.length ? hazards.map((hazard) => <div className="hazard-row" key={hazard.hazard_id}><div><strong>{hazard.hazard_type.replaceAll("_", " ")}</strong><small>{hazard.segment_id} · {hazard.direction} · {hazard.source_health}</small><p>{hazard.assurance.explanation}</p></div><div className="row-actions"><span className="badge amber">{hazard.lifecycle_status}</span><button onClick={() => void client.verify(hazard.hazard_id, "Authorized dashboard review")}>Verify</button></div></div>) : <Empty text="No pending observations returned" />}</section> }
 function Tasks({ tasks }: { tasks: import("./types").Task[] }) { return <section className="panel"><div className="panel-head"><div><h2>Maintenance tasks</h2><small>Task completion never resolves a hazard automatically</small></div></div>{tasks.length ? tasks.map((task) => <div className="hazard-row" key={task.task_id}><div><strong>{task.task_id} · {task.category}</strong><small>{task.road_segment_id} · {task.priority}</small></div><span className="badge blue-badge">{task.state}</span></div>) : <Empty text="No maintenance tasks returned" />}</section> }
 function Coverage({ summary }: { summary?: import("./types").Summary }) { return <section className="panel"><h2>Coverage intelligence</h2><p className="muted">Unknown coverage is not safe coverage. Road-length, source availability and monitored-time metrics remain separate.</p>{summary?.coverage?.length ? summary.coverage.map((item, index) => <div className="hazard-row" key={index}><div><strong>{String(item.source_id ?? "source")}</strong><small>{String(item.state ?? "unknown")}</small></div><span className="badge">{String(item.source_health ?? "unknown")}</span></div>) : <Empty text="Coverage data unavailable" />}</section> }

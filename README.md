@@ -18,7 +18,7 @@ Traffic operators review suspected hazards and decide whether the evidence suppo
 2. **Validate.** FastAPI receives the observation. The Safety Assurance Engine checks source health, evidence, direction, coverage and freshness. Confidence alone cannot authorize publication.
 3. **Verify.** An authorized operator reviews the candidate. An eligible, verified event appears in the local advisory feed.
 4. **Resolve.** A maintenance coordinator updates the inspection task. Authorized resolution withdraws the advisory. Expiry suppresses stale warnings without marking the incident resolved.
-5. **Inspect.** The React dashboard displays backend aggregates and a Leaflet map. The four map pins are independent demonstrations. Running the synthetic workflow does not move those pins or populate the browser session.
+5. **Inspect.** The React dashboard displays backend aggregates and a Leaflet map. The 48 map pins are independent simulations. Running the synthetic workflow does not move those pins or populate the browser session.
 
 ## 4. Setup and run
 
@@ -33,7 +33,34 @@ npm.cmd ci --prefix dashboard
 
 Open the [authority console](http://127.0.0.1:5173/) using the configured `VIASHIELD_ADMIN_TOKEN` and the `traffic_authority_operator` role. The [demo guide](docs/DEMO_GUIDE.md) lists the local synthetic login. Check [API readiness](http://127.0.0.1:8000/ready) if the dashboard cannot connect. For manual startup, follow the Phase 2 and Phase 7 instructions below.
 
-Select **Map monitoring**, choose a district and click a red pin. The right panel describes the simulated problem. **My location** requests one browser location fix. The demo works without granting permission.
+Select **Map monitoring**, choose a district and click a colored pin. The right panel describes the simulated problem. **My location** requests one browser location fix. The demo works without granting permission.
+
+### Sample video to Android Driving Mode
+
+Use this stationary-vehicle demonstration while parked. It requires the local `models/yolox_s.onnx` listed in the [model manifest](models/MODEL_MANIFEST.md), the in-memory backend and an authorized, anonymized 12–60 second MP4 or WebM from a fixed viewpoint. The road and direction are always simulated as Anna Salai eastbound. Do not use the result as travel guidance.
+
+1. Start the updated backend and dashboard. Open [Video demo](http://127.0.0.1:5173/?tab=Video%20demo) as a traffic authority operator. The console samples three frames per second of footage and sends JPEG frames only to the loopback API. The API does not save these frames. Replay speed depends on CPU inference time.
+2. Connect one USB-debugging Android phone. From the repository root run the commands below. The reverse tunnel must be restored after reconnecting USB.
+
+   ```powershell
+   Push-Location mobile_app
+   .\gradlew.bat :app:assembleDebug
+   adb install -r app\build\outputs\apk\debug\app-debug.apk
+   adb reverse tcp:8000 tcp:8000
+   Pop-Location
+   ```
+
+3. On the debug app, enable synthetic simulation, select **Start driving mode** and **Video demo · Connect via USB**. Keep the app visible. This foreground view polls for demo metadata every 1.5 seconds. It sends no GPS and does not use background push notifications.
+4. Choose the clip. For an exact match from the local `.demo/RoadSentinel_AI/videos/` folder, select **Near lane** for the night sample or **Towards camera**, **Away from camera** or **Overpass** for the underpass sample. Otherwise click four corners in perimeter order. Check that the shading excludes parking areas and signal stops. Select **Analyze video**. The backend checks vehicle detections, tracking, stationary duration, lane membership, traffic context and image quality. A frozen or degraded frame stops the replay.
+5. Independently review any candidate before selecting **Verify obstruction for demo**. Only a verified eligible sample can appear on the phone. The event expires two minutes after detection. **Stop and reset** withdraws the sample. Only one replay session is supported. This feed is isolated from the regular advisory API and crash history.
+
+### Crash history
+
+The [local map](http://127.0.0.1:5173/?tab=Map%20monitoring) and Android history cards use [shared records](dashboard/src/history/accident-history.json). MoRTH Appendix I (PDF page 14) lists TN-101 and TN-102 by name and fatalities in 2014. The labels retain the historical district and road number. Coordinates represent the nearest named OpenStreetMap localities, with no claim of exact crash positions. Tamil Nadu Table 5(A) (PDF page 13) provides provisional all-road district totals for January–June 2025. Keep both datasets out of live advisories and proximity alerts. Android route obstacles require explicit simulation selection.
+
+The archive's YOLOX-S checkpoint matched the project's existing PyTorch file by SHA-256. The demo uses the existing ONNX detector and adapts the archive's ByteTrack code with NumPy for CPU association. Tracking IDs stay in memory within one replay. Only the operator sees vehicle boxes. Weak matches can maintain a track but reset stationary evidence. The local clips are excluded from Git. Check permissions before sharing them.
+
+Run `python -m pytest tests/test_video_demo.py tests/test_ai_tracking.py tests/test_phase5.py -q` in the project environment. The verified alert test uses injected truck detections. Browser checks on sample footage do not establish accuracy or physical phone delivery.
 
 ## 5. Data or components
 
@@ -113,7 +140,7 @@ The current machine has JDK 17, Android SDK, ADB and a project-local Gradle 8.9 
 
 ## Phase 7 authority dashboard
 
-The React/TypeScript authority prototype is in `dashboard/`. It provides a backend-authenticated overview, verification queue, Leaflet map, maintenance tasks, coverage, analytics and restricted audit views. The map reads local district files from `dashboard/public/districts/`. Its four demo pins are static examples independent of backend hazard counts.
+The React/TypeScript authority prototype is in `dashboard/`. It provides a backend-authenticated overview, verification queue, Leaflet map, maintenance tasks, coverage, analytics and restricted audit views. The map reads local district files from `dashboard/public/districts/`. Each district has 12 simulated road locations. Every 30 seconds one location per district starts a new scenario. Each report progresses from reported to under review to inspection requested over six minutes. Rotation does not confirm resolution or change backend counts. Commute and night scenarios use Indian Standard Time.
 
 ```powershell
 cd dashboard
@@ -167,7 +194,7 @@ Pop-Location
 | Automated checks | 43 Python tests passed across two runs. All 4 Vitest tests passed. The TypeScript and Vite production build succeeded. All 335 detail files referenced by the built map index parsed as JSON. |
 | Edge browser | The running dashboard returned HTTP 200 for authorized summary, queue, tasks and speed analytics requests. Overview displayed four metrics. All four district shortcuts opened their corresponding details without an error banner. Analytics showed eight status counts and four speed totals without page overflow at 390 and 1366 px. Sign-out returned to login. |
 
-To repeat the browser check, open [the local console](http://127.0.0.1:5173/) with the configured admin token and traffic authority operator role. Check Overview, then Map monitoring. Select Chennai, Chengalpattu, Thiruvallur and Kanchipuram in turn. Expect a stopped truck, pothole, waterlogging and roadworks respectively. Close each details panel. Check Analytics at both widths and sign out. Double-click `Start-Road-Sentinel.bat` to launch with the browser automatically.
+To repeat the browser check, open [the local console](http://127.0.0.1:5173/) with the configured admin token and traffic authority operator role. Check Overview, then Map monitoring. Select Chennai, Chengalpattu, Thiruvallur and Kanchipuram in turn. Check that each district lists 12 hazards. Select a pin or dropdown entry and compare the popup and side panel. Close each details panel. Check Analytics at both widths and sign out. Double-click `Start-Road-Sentinel.bat` to launch with the browser automatically.
 
 Starlette reported a TestClient deprecation warning. Rollup removed unsupported purity annotations in Zod. Neither warning prevented completion. The check did not cover cold startup, PostgreSQL/PostGIS, physical GPS, Android, live cameras, radar or model accuracy. The synthetic runner supplies detection events directly. No public warning was sent.
 

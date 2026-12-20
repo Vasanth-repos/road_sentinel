@@ -6,6 +6,7 @@ plugins {
 }
 
 android {
+    sourceSets["main"].assets.srcDir("../../dashboard/src/history")
     namespace = "com.roadsentinel.mobile"
     compileSdk = 35
 

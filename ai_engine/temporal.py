@@ -43,12 +43,16 @@ class ObstructionStateMachine:
             count = self._counts.get(candidate.track_id, 0) + 1
             self._counts[candidate.track_id] = count
             current = CandidateState.pending_verification if count >= self.confirmation_samples else CandidateState.potential_obstruction
-        elif candidate.classification == "legal_or_uncertain":
-            current = CandidateState.uncertain
         else:
-            current = CandidateState.continued_observation
+            self._counts.pop(candidate.track_id, None)
+            current = CandidateState.uncertain if candidate.classification == "legal_or_uncertain" else CandidateState.continued_observation
         self._states[candidate.track_id] = current
         return TemporalDecision(candidate.track_id, previous, current, "candidate observed; resolution requires authorized evidence")
+
+    def forget(self, track_id: int) -> None:
+        self._states.pop(track_id, None)
+        self._counts.pop(track_id, None)
+        self._last_seen.pop(track_id, None)
 
     def mark_missing(self, track_id: int, timestamp_seconds: float) -> TemporalDecision:
         previous = self._states.get(track_id)

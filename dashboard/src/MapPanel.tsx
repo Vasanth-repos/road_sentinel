@@ -2,18 +2,13 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./mapLabels.css";
-import type { Hazard } from "./types";
+import history from "./history/accident-history.json";
+
+const sites = history.sites.map(site => ({...site, point: site.point as L.LatLngTuple}));
+type Site = typeof sites[number];
 
 type Feature = [string, string, GeoJSON.Geometry];
 type Overview = { features: Feature[]; cells: string[]; bounds: [number, number, number, number] };
-type Demo = { district: string; road: string; issue: string; detail: string; point: L.LatLngTuple };
-const demos: Demo[] = [
-  { district: "Chennai", road: "Nelson Manickam Road", issue: "Stopped truck blocking a lane", detail: "A stationary truck occupies the left lane. Traffic is queuing behind it.", point: [13.064663, 80.234775] },
-  { district: "Chengalpattu", road: "Old NH45", issue: "Pothole in the left lane", detail: "The road surface has broken away near the lane edge. The depth is unknown.", point: [12.684469, 79.983434] },
-  { district: "Thiruvallur", road: "J.N. Road", issue: "Waterlogging at the junction", detail: "Standing water covers the junction approach and obscures lane markings.", point: [13.140217, 79.907939] },
-  { district: "Kanchipuram", road: "Nellukara Street", issue: "Lane closed for roadworks", detail: "Barricades block one lane for resurfacing. The reopening time is unknown.", point: [12.836548, 79.706028] },
-];
-
 async function loadLayer<T>(key: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(`/districts/${key}.json`, { signal });
   if (!response.ok) throw new Error(`Map data returned HTTP ${response.status}`);
@@ -57,16 +52,18 @@ function draw(features: Feature[], group: L.LayerGroup) {
   }
 }
 
-export function MapPanel({ hazards }: { hazards: Hazard[] }) {
+export function MapPanel() {
   const element = useRef<HTMLDivElement>(null);
-  const focusDemo = useRef<(demo: Demo) => void>();
+  const focusSite = useRef<(site: Site) => void>();
+  const showDistrict = useRef<(index: number) => void>();
   const closeDetails = useRef<() => void>();
   const locate = useRef<() => void>();
   const [position, setPosition] = useState<L.LatLng | null>(null);
   const [locationMessage, setLocationMessage] = useState("");
   const [locating, setLocating] = useState(false);
-  const [selected, setSelected] = useState<Demo | null>(null);
-  const [notice, setNotice] = useState<Demo | null>(demos[0]);
+  const [selected, select] = useState<Site | null>(null);
+  const [index, setIndex] = useState(-1);
+  const district = history.districts[index];
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
 
@@ -74,9 +71,9 @@ export function MapPanel({ hazards }: { hazards: Hazard[] }) {
     if (!element.current) return;
     const controller = new AbortController();
     const map = L.map(element.current, { preferCanvas: true, minZoom: 8, maxZoom: 18 })
-      .setView(demos[0].point, 11);
-    setNotice(demos[0]);
-    setSelected(null);
+      .fitBounds(sites.map(s => s.point), {padding:[32,45]});
+    select(null);
+    setIndex(-1);
     setPosition(null);
     setLocationMessage("");
     setLocating(false);
@@ -89,7 +86,7 @@ export function MapPanel({ hazards }: { hazards: Hazard[] }) {
       map.closePopup();
       location.clearLayers();
       setPosition(null);
-      setSelected(null);
+      select(null);
       if (!navigator.geolocation) {
         setLocationMessage("Location unavailable. Use HTTPS or localhost in a supported browser.");
         return;
@@ -123,38 +120,38 @@ export function MapPanel({ hazards }: { hazards: Hazard[] }) {
     };
     const labels = L.layerGroup().addTo(map);
     const pins = L.layerGroup().addTo(map);
-    const markers = new Map<Demo, L.Marker>();
+    const markers = new Map<Site, L.Marker>();
     closeDetails.current = () => map.closePopup();
-    for (const demo of demos) {
-      const title = `Demo only · ${demo.district} · ${demo.road} · ${demo.issue}`;
+    for (const site of sites) {
+      const title = site.code + " · 2014 · Approximate area: " + site.area;
       const icon = L.divIcon({
-        className: "demo-pin", iconSize: [32, 40], iconAnchor: [16, 40], popupAnchor: [0, -37],
-        html: '<svg width="32" height="40" viewBox="0 0 32 40" aria-hidden="true"><path d="M16 39C12 33 1 24 1 16a15 15 0 1 1 30 0c0 8-11 17-15 23Z" fill="#b72d1e" stroke="white" stroke-width="2"/><path d="M16 8v9" stroke="white" stroke-width="4" stroke-linecap="round"/><circle cx="16" cy="24" r="2.2" fill="white"/></svg>',
+        className: "history-pin", iconSize: [70, 30], iconAnchor: [35, 15],
+        html: '<span style="display:block;text-align:center;background:#573b91;border:2px solid white;color:white;border-radius:16px;padding:5px 0;font-weight:700">' + site.code + '</span>'
       });
-      const card = document.createElement("div");
-      const heading = document.createElement("strong");
-      heading.textContent = demo.issue;
-      const badge = document.createElement("small");
-      badge.textContent = `DEMO ONLY · ${demo.district}`;
-      badge.style.color = "#98361d";
-      card.append(badge, document.createElement("br"), heading, document.createElement("br"),
-        demo.road, document.createElement("hr"), demo.detail);
-      const marker = L.marker(demo.point, { icon, title })
-        .bindPopup(card, { maxWidth: 210, keepInView: false })
-        .on("popupopen", () => {
-        setSelected(demo);
-        setNotice(null);
-      }).on("popupclose", () => setSelected(active => active === demo ? null : active)).addTo(pins);
-      markers.set(demo, marker);
+      const marker = L.marker(site.point, { icon, title, riseOnHover:true })
+        .bindPopup(title, {maxWidth:200, offset:[0,-12]})
+        .on("popupopen", () => { setIndex(-1); select(site); })
+        .on("popupclose", () => select(active => active === site ? null : active))
+        .addTo(pins);
+      markers.set(site, marker);
     }
-    focusDemo.current = demo => {
-      pins.addTo(map);
-      map.setView(demo.point, 15, { animate: false });
-      markers.get(demo)?.openPopup();
-      setSelected(demo);
-      setNotice(null);
+    showDistrict.current = i => {
+      map.closePopup();
+      select(null);
+      setIndex(i);
+      if (i < 0) {
+        pins.addTo(map);
+        map.fitBounds(sites.map(s => s.point), {padding:[32,45]});
+      } else {
+        map.setView(history.districts[i].point as L.LatLngTuple, 11, {animate:false});
+      }
     };
-    L.control.layers({}, { "Place names": labels, "Demo hazards": pins }).addTo(map);
+    focusSite.current = site => {
+      pins.addTo(map);
+      map.setView(site.point, 12, { animate: false });
+      markers.get(site)?.openPopup();
+    };
+    L.control.layers({}, { "Place names": labels, "2014 black spot areas": pins }).addTo(map);
     L.control.scale({ imperial: false }).addTo(map);
     const loaded = new Map<string, { group: L.LayerGroup; features: Feature[] }>();
     let request: AbortController | undefined;
@@ -190,7 +187,7 @@ export function MapPanel({ hazards }: { hazards: Hazard[] }) {
         }
         if (zoom >= 14) addNames(namedLines);
         for (const cell of loaded.values()) addNames(cell.features);
-        const occupied: L.Bounds[] = map.hasLayer(pins) ? demos.map(({ point }) => {
+        const occupied: L.Bounds[] = map.hasLayer(pins) ? sites.map(({ point }) => {
           const tip = map.latLngToContainerPoint(point);
           return L.bounds(tip.subtract([18, 42]), tip.add([18, 2]));
         }) : [];
@@ -257,7 +254,8 @@ export function MapPanel({ hazards }: { hazards: Hazard[] }) {
       observer?.disconnect();
       locate.current = undefined;
       request?.abort();
-      focusDemo.current = undefined;
+      focusSite.current = undefined;
+      showDistrict.current = undefined;
       closeDetails.current = undefined;
       map.remove();
     };
@@ -265,23 +263,27 @@ export function MapPanel({ hazards }: { hazards: Hazard[] }) {
 
   return <div className="map-wrap">
     <div className="map-toolbar">
-      <div className="district-switch" role="group" aria-label="District shortcuts">
-        {demos.map(demo =>
-          <button key={demo.district} aria-pressed={selected === demo}
-            onClick={() => focusDemo.current?.(demo)}>{demo.district}</button>)}
+      <div className="district-switch" role="group" aria-label="Historical reports">
+        <button aria-pressed={!district} onClick={() => showDistrict.current?.(-1)}>2014 black spots</button>
+        {history.districts.map((item,i) =>
+          <button key={item.name} aria-pressed={i === index} onClick={() => showDistrict.current?.(i)}>{item.name}</button>)}
       </div>
       <small role="status">{locationMessage || "One-time location · Stays in this tab"}</small>
     </div>
-    {notice && <div className="map-notice">
-      <div role="status" aria-live="polite" aria-atomic="true">
-        <strong>Demo · {notice.district}</strong>
-        <span>{notice.issue} · {notice.road}</span>
-      </div>
-      <div className="map-actions">
-        <button onClick={() => focusDemo.current?.(notice)}>Show on map</button>
-        <button aria-label="Dismiss" title="Dismiss" onClick={() => setNotice(null)}>×</button>
-      </div>
-    </div>}
+    <div className="map-notice">
+      {district ? <div role="status">
+        <strong>{district.name} · {history.districtPeriod}</strong>
+        <span>{district.crashes.toLocaleString("en-IN")} crashes · {district.deaths} deaths across all roads</span>
+        <small>District totals only. Individual crash locations unavailable.</small>
+        <a href={history.districtSource} target="_blank" rel="noopener noreferrer">TN report · p. 13</a>
+      </div> : <>
+        <div role="status"><strong>Historical black spots · NH 45</strong>
+          <span>Approximate areas only. Current conditions unknown.</span>
+        </div>
+        <div className="map-actions">{sites.map(site =>
+          <button key={site.code} onClick={()=>focusSite.current?.(site)}>{site.code} · {site.area}</button>)}</div>
+      </>}
+    </div>
     <div className="hazard-map-layout">
       <div style={{ flex: "999 1 270px", minWidth: 0, position: "relative", isolation: "isolate" }}>
         <div ref={element} className="map" />
@@ -299,15 +301,14 @@ export function MapPanel({ hazards }: { hazards: Hazard[] }) {
       </div>
       {selected && <section className="hazard-side-panel" aria-label="Hazard details" aria-live="polite">
         <button type="button" aria-label="Close hazard details" onClick={() => closeDetails.current?.()}>×</button>
-        <strong>Demo only · {selected.district}</strong>
-        <h3>{selected.issue}</h3>
-        <p>{selected.road}</p>
-        <p>{selected.detail}</p>
-        <small>Pin · {selected.point.join(", ")}</small>
-        {position && <p>Approx. {(position.distanceTo(selected.point) / 1000).toFixed(2)} km straight-line distance from your location snapshot</p>}
-        <p>Simulated report · No live warning</p>
+        <strong>{selected.code} · Historical black spot</strong>
+        <h3>{selected.name}</h3>
+        <p>{selected.deaths} fatalities reported in 2014</p>
+        <p>{history.sitePeriod}</p>
+        <p>Marker at the OpenStreetMap locality of {selected.area}. Exact crash coordinates unavailable.</p>
+        <a href={history.siteSource} target="_blank" rel="noopener noreferrer">MoRTH · Appendix I · p. 14</a>
+        <p>Current status unknown. No live warning.</p>
         <div className="map-actions">
-          <button onClick={() => focusDemo.current?.(selected)}>Zoom to pin</button>
           <button onClick={() => closeDetails.current?.()}>Close</button>
         </div>
       </section>}
@@ -321,8 +322,8 @@ export function MapPanel({ hazards }: { hazards: Hazard[] }) {
     </div>}
     <div className="map-legend" style={{ position: "static", flexWrap: "wrap" }}>
       <span>Offline map · Zoom to 13+ for streets</span>
-      <span><i className="legend-dot" style={{ background: "#b72d1e" }}/>4 simulated hazards · No live alerts</span>
-      <small>{hazards.length} authorized records · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a></small>
+      <span>{sites.length} approximate historical areas · No live alerts</span>
+      <small><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a></small>
     </div>
   </div>;
 }

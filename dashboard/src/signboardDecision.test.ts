@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { decideSignboard } from "./signboardDecision";
+import { corridorSchema, displayMs } from "./signboardDecision";
 
-const base = { speed: 58, limit: 50, uncertainty: 2, targets: 1, calibration: "valid", sensor: "healthy", network: "online", age: 1 };
+const sample = corridorSchema.parse({
+  corridor:"village-east-v1", synthetic:true, evaluated_at:"2026-12-20T10:00:00Z",
+  board:{mode:"warning",message:"SLOW DOWN",synthetic:true,valid_until:"2026-12-20T10:00:08Z",reason_codes:[]},
+  stations:[],review:""
+});
 
-describe("signboard decision", () => {
-  it("warns only when the uncertainty interval is above the limit", () => expect(decideSignboard(base).display).toBe("SLOW DOWN"));
-  it("does not attribute speed with multiple targets", () => expect(decideSignboard({ ...base, targets: 2 }).mode).toBe("generic reminder"));
-  it("blanks stale measurements", () => expect(decideSignboard({ ...base, age: 11 }).display).toBe(""));
-  it("uses verified static fallback while offline", () => expect(decideSignboard({ ...base, network: "offline" }).display).toBe("SPEED LIMIT 50"));
+describe("signboard response",()=>{
+  it("subtracts network latency",()=>expect(displayMs(sample,300)).toBe(7700));
+  it("suppresses delayed replies",()=>expect(displayMs(sample,9000)).toBe(0));
+  it("rejects non-demo messages",()=>expect(corridorSchema.safeParse({...sample,synthetic:false}).success).toBe(false));
+  it("rejects arbitrary text",()=>expect(corridorSchema.safeParse({...sample,board:{...sample.board,message:"GO"}}).success).toBe(false));
 });

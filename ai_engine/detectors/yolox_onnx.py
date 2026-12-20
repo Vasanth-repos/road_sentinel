@@ -38,7 +38,8 @@ def _nms(boxes: np.ndarray, scores: np.ndarray, threshold: float) -> list[int]:
 
 
 class YoloXOnnxDetector:
-    def __init__(self, model_path: str | Path, confidence_threshold: float = 0.25, nms_threshold: float = 0.65, intra_op_num_threads: int | None = None) -> None:
+    def __init__(self, model_path: str | Path, confidence_threshold: float = 0.25, nms_threshold: float = 0.65, intra_op_num_threads: int | None = None, *, raw_bgr: bool = False) -> None:
+        self.raw_bgr = raw_bgr
         self.model_name = Path(model_path).stem
         self.runtime = OnnxRuntime(model_path, intra_op_num_threads=intra_op_num_threads)
         shape = self.runtime.input_shape
@@ -50,7 +51,10 @@ class YoloXOnnxDetector:
     def detect(self, frame: np.ndarray, observed_at: datetime | None = None) -> DetectionFrame:
         prepared = letterbox(frame, (640, 640))
         started = time.perf_counter()
-        raw = self.runtime.run(prepared.tensor)[0][0]
+        tensor = prepared.tensor
+        if self.raw_bgr:
+            tensor = np.ascontiguousarray(tensor[:, ::-1] * 255.0)
+        raw = self.runtime.run(tensor)[0][0]
         inference_ms = (time.perf_counter() - started) * 1000
         outputs = raw.copy()
         grids, strides = [], []
