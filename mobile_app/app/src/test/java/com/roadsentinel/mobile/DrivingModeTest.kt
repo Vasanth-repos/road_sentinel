@@ -60,4 +60,27 @@ class DrivingModeTest {
         assertEquals(RoutePoint(100f,100f,500), route.position(500))
         assertEquals(route.points.last(), route.position(1100))
     }
+
+    @Test fun projectionAndVoiceAnnouncementMatchOfflineMap() {
+        assertTrue(ChennaiMapProjection.isInsideMap(13.06, 80.24))
+        assertFalse(ChennaiMapProjection.isInsideMap(28.61, 77.21))
+        val (x, y) = ChennaiMapProjection.toMapCoords(13.06, 80.24)
+        assertEquals(0f, x, 0.01f)
+        assertEquals(0f, y, 0.01f)
+        val obstacle = DemoObstacle(1, "Stopped truck", 240)
+        assertEquals("Demo hazard ahead. Stopped truck in 250 meters.", ChennaiMapProjection.nextHazardAnnouncement(obstacle, 240))
+        assertEquals("Demo hazard ahead. Stopped truck in 500 meters.", ChennaiMapProjection.nextHazardAnnouncement(obstacle, 500))
+        assertNull(ChennaiMapProjection.nextHazardAnnouncement(obstacle, 501))
+        assertNull(ChennaiMapProjection.nextHazardAnnouncement(obstacle, 0))
+    }
+
+    @Test fun tripCatalogExcludesStartFromEndAndBuildsHazards() {
+        for (start in DemoTripCatalog.startPoints) {
+            val ends = DemoTripCatalog.endOptionsFor(start)
+            assertFalse(start in ends)
+            val hazards = DemoTripCatalog.hazardsFor(start, ends.first(), 1500)
+            assertEquals(3, hazards.size)
+            assertTrue(hazards.all { it.category.isNotBlank() && it.action.isNotBlank() && it.description.isNotBlank() })
+        }
+    }
 }

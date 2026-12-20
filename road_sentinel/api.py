@@ -15,7 +15,7 @@ from .config import Settings
 from .dashboard import DashboardStore, DashboardSummary, AuditRecord, MaintenanceTask, MaintenanceTaskCreate, MaintenanceTaskUpdate, SpeedAggregateIngest, SpeedAggregateSummary
 from .database import create_session_factory
 from .logging_config import configure_logging
-from .models import CoverageRecord, HazardRecord, Observation, RegionalAdvisoryResponse, RoadSegmentResponse, StaticAdvisoryResponse, SystemStatus, TransitionRequest
+from .models import CoverageRecord, HazardLifecycle, HazardRecord, Observation, RegionalAdvisoryResponse, RoadSegmentResponse, StaticAdvisoryResponse, SystemStatus, TransitionRequest
 from .operations import DeploymentGateStore, GateStatusUpdate, OperationalControl, OperationalStatus, RollbackRequest, SafetyControlRequest, DeploymentGate
 from .repository import InMemoryHazardRepository, SqlAlchemyHazardRepository
 from .security import require_admin, require_source
@@ -126,8 +126,15 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
     @app.middleware("http")
     async def request_limits(request: Request, call_next):
         content_length = request.headers.get("content-length")
-        if content_length and int(content_length) > app_settings.max_request_bytes:
-            return JSONResponse(status_code=413, content={"detail": "request too large"})
+        if content_length is not None:
+            try:
+                parsed_length = int(content_length)
+            except ValueError:
+                return JSONResponse(status_code=400, content={"detail": "invalid content-length"})
+            if parsed_length < 0:
+                return JSONResponse(status_code=400, content={"detail": "invalid content-length"})
+            if parsed_length > app_settings.max_request_bytes:
+                return JSONResponse(status_code=413, content={"detail": "request too large"})
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
@@ -307,7 +314,7 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
     @app.get("/api/v1/dashboard/summary", response_model=DashboardSummary)
     def dashboard_summary(role: str = Depends(dashboard_dependency)) -> DashboardSummary:
         hazards = service.list_hazards()
-        counts = {state.value: sum(1 for hazard in hazards if hazard and hazard.lifecycle_status == state) for state in __import__("road_sentinel.models", fromlist=["HazardLifecycle"]).HazardLifecycle}
+        counts = {state.value: sum(1 for hazard in hazards if hazard and hazard.lifecycle_status == state) for state in HazardLifecycle}
         return DashboardSummary(generated_at=app_clock.now(), data_freshness="synthetic in-memory data", synthetic_data=True, counts=counts, coverage=[record.model_dump() for record in app_repository.coverage()], recent_activity=[record.model_dump() for record in dashboard_store.audit()[-10:]])
 
     @app.get("/api/v1/dashboard/verification-queue", response_model=list[HazardRecord])

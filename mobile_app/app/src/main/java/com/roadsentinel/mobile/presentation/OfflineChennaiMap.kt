@@ -1,7 +1,9 @@
 package com.roadsentinel.mobile.presentation
 
 import android.content.Context
+import com.roadsentinel.mobile.domain.ChennaiMapProjection
 import com.roadsentinel.mobile.domain.DemoRoute
+import com.roadsentinel.mobile.domain.DeviceLocation
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -132,8 +134,32 @@ private fun Canvas.renderMap(data: Layers, center: Offset, zoom: Float, density:
     }
 }
 
+private fun Canvas.drawUserLocation(location: DeviceLocation, dx: Float, dy: Float, scale: Float, density: Float) {
+    if (!ChennaiMapProjection.isInsideMap(location.latitude, location.longitude)) return
+    val (mx, my) = ChennaiMapProjection.toMapCoords(location.latitude, location.longitude)
+    val cx = dx + mx * scale
+    val cy = dy + my * scale
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    val haloRadius = (location.accuracyMeters.coerceIn(10f, 150f) * scale).coerceIn(14f * density, 48f * density)
+    paint.style = Paint.Style.FILL
+    paint.color = 0x331565c0
+    drawCircle(cx, cy, haloRadius, paint)
+    paint.color = android.graphics.Color.WHITE
+    drawCircle(cx, cy, 9.5f * density, paint)
+    paint.color = 0xff1565c0.toInt()
+    drawCircle(cx, cy, 7f * density, paint)
+}
+
 @Composable
-fun OfflineChennaiMap(modifier: Modifier = Modifier, interactive: Boolean = false, route: DemoRoute? = null, progress: Int = 0, showDemo: Boolean = false) {
+fun OfflineChennaiMap(
+    modifier: Modifier = Modifier,
+    interactive: Boolean = false,
+    route: DemoRoute? = null,
+    progress: Int = 0,
+    showDemo: Boolean = false,
+    userLocation: DeviceLocation? = null,
+    recenterSignal: Int = 0,
+) {
     val context = LocalContext.current.applicationContext
     val data = produceState<Layers?>(null, context) {
         value = withContext(Dispatchers.Default) {
@@ -148,6 +174,19 @@ fun OfflineChennaiMap(modifier: Modifier = Modifier, interactive: Boolean = fals
     }
     var zoom by remember { mutableFloatStateOf(1f) }
     var center by remember { mutableStateOf(Offset.Zero) }
+    var autoCentered by remember { mutableStateOf(false) }
+    var lastRecenter by remember { mutableIntStateOf(recenterSignal) }
+    LaunchedEffect(userLocation, recenterSignal) {
+        val loc = userLocation ?: return@LaunchedEffect
+        val requested = recenterSignal != lastRecenter
+        lastRecenter = recenterSignal
+        if (route == null && ChennaiMapProjection.isInsideMap(loc.latitude, loc.longitude) && (!autoCentered || requested)) {
+            val (mx, my) = ChennaiMapProjection.toMapCoords(loc.latitude, loc.longitude)
+            center = Offset(mx.coerceIn(-14000f, 7000f), my.coerceIn(-14000f, 18500f))
+            zoom = maxOf(zoom, 4.5f)
+            autoCentered = true
+        }
+    }
     Box(modifier.clipToBounds()) {
         val gestures = if (!interactive) Modifier else Modifier.pointerInput(Unit) {
             detectTransformGestures { anchor, pan, factor, _ ->
@@ -171,6 +210,12 @@ fun OfflineChennaiMap(modifier: Modifier = Modifier, interactive: Boolean = fals
                 val canvas = Canvas(bitmap)
                 if (route == null) {
                     canvas.renderMap(data, center, zoom, density)
+                    if (userLocation != null) {
+                        val scale = min(size.width / 17200f, size.height / 10500f) * zoom
+                        val dx = size.width / 2f - center.x * scale
+                        val dy = size.height / 2f - center.y * scale
+                        canvas.drawUserLocation(userLocation, dx, dy, scale, density)
+                    }
                 } else {
                     val left = route.points.minOf { it.x }
                     val top = route.points.minOf { it.y }
@@ -181,6 +226,9 @@ fun OfflineChennaiMap(modifier: Modifier = Modifier, interactive: Boolean = fals
                     val base = min(size.width/17200f,size.height/10500f)
                     canvas.renderMap(data, mid, fit/base, density)
                     canvas.drawRoute(route, progress, size.width/2-mid.x*fit, size.height/2-mid.y*fit, fit, density, showDemo)
+                    if (userLocation != null) {
+                        canvas.drawUserLocation(userLocation, size.width/2-mid.x*fit, size.height/2-mid.y*fit, fit, density)
+                    }
                 }
                 drawContext.canvas.nativeCanvas.drawBitmap(bitmap, 0f, 0f, null)
             }

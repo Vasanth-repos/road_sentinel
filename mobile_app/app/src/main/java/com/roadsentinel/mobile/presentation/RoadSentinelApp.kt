@@ -1,5 +1,6 @@
 package com.roadsentinel.mobile.presentation
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
@@ -34,6 +35,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +48,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -172,7 +175,14 @@ private fun OnboardingScreen(onComplete: () -> Unit) {
 
 @Composable
 private fun BrandMark() {
-    Image(painterResource(R.drawable.rs_mark), null, Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)))
+    Image(
+        painterResource(R.drawable.rs_app_icon),
+        contentDescription = "Road Sentinel",
+        modifier = Modifier
+            .size(48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.White),
+    )
 }
 
 @Composable
@@ -187,50 +197,121 @@ private fun HomeScreen(state: AppState, model: AppViewModel, modifier: Modifier,
             }
         }
         Spacer(Modifier.height(18.dp))
-        Card(onClick = openMap, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Card(
+            onClick = openMap,
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            border = BorderStroke(1.dp, Color(0xFFD8E3EE)),
+        ) {
             OfflineChennaiMap(Modifier.fillMaxWidth().height(184.dp))
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Chennai roads", fontWeight = FontWeight.Bold)
-                    Text("Offline map", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text("Offline map · Tap to explore", color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
-                Text("Open map  \u2192", color = Accent, fontWeight = FontWeight.SemiBold)
+                Surface(color = Color(0xFFE8F0FF), shape = RoundedCornerShape(10.dp)) {
+                    Text("Open map  \u2192", Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        color = Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
         if (state.simulationMode) {
-            Card(colors = CardDefaults.cardColors(containerColor = Ink)) {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Ink),
+            ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Driving mode", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Preview while parked. Simulated trip only, no GPS or live guidance.", color = Color(0xFFCEE0F9),
-                        style = MaterialTheme.typography.bodyMedium)
-                    Button(onClick = model::toggleDriving, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-                        Text("Start driving demo")
+                    Text("Opens offline map with on-device GPS and 500 m voice alert preview for simulated hazards.",
+                        color = Color(0xFFCEE0F9), style = MaterialTheme.typography.bodyMedium)
+                    Button(
+                        onClick = model::toggleDriving,
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text("Start driving demo", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
         }
         CrashHistory()
         if (!state.simulationMode) state.advisories.forEach { AdvisoryCard(it) { model.select(it) } }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MiniStatBox("Connection", state.connection, Modifier.weight(1f))
+            MiniStatBox("Coverage", state.coverage.state.display(), Modifier.weight(1f))
+        }
         Spacer(Modifier.height(12.dp))
-        StatusCard("Connection", state.connection)
-        StatusCard("Coverage", state.coverage.state.display())
-        OutlinedButton(onClick = model::toggleSimulation, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Accent)) { Text(if (state.simulationMode) "Exit synthetic demo" else "Use synthetic demo") }
-        OutlinedButton(onClick = { model.syncRegion() }, modifier = Modifier.padding(top = 8.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Accent)) { Text("Sync Chennai region") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = { model.syncRegion() },
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Accent),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Accent),
+            ) { Text("Sync Chennai", fontWeight = FontWeight.SemiBold) }
+            OutlinedButton(
+                onClick = model::toggleSimulation,
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Color(0xFFD8E3EE)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink),
+            ) { Text(if (state.simulationMode) "Exit demo" else "Use demo", fontWeight = FontWeight.SemiBold) }
+        }
+    }
+}
+
+@Composable
+private fun MiniStatBox(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, Color(0xFFD8E3EE)),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = Muted)
+            Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Accent)
+        }
     }
 }
 
 @Composable
 private fun MapScreen(state: AppState, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().padding(16.dp)) {
-        Text("Local safety map", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("Chennai roads · stored on this device", color = Color.Gray)
-        Card(Modifier.fillMaxWidth().weight(1f).padding(vertical = 12.dp)) {
+    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Local safety map", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Chennai roads · stored offline on this device", color = Muted, style = MaterialTheme.typography.bodySmall)
+        }
+        Card(
+            Modifier.fillMaxWidth().weight(1f),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, Color(0xFFD8E3EE)),
+        ) {
             OfflineChennaiMap(Modifier.fillMaxSize(), interactive = true)
         }
-        Text("Offline roads only. No live location or incident pins.", color = Color.Gray)
-        Text("Pinch to zoom or drag to explore", color = Accent)
-        Text("Coverage: ${state.coverage.state.display()}", color = Accent)
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            border = BorderStroke(1.dp, Color(0xFFD8E3EE)),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Pinch to zoom · Drag to explore", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                    Text("Offline roads only · No live incident pins", color = Muted, style = MaterialTheme.typography.labelSmall)
+                }
+                Surface(color = Color(0xFFE8F0FF), shape = RoundedCornerShape(8.dp)) {
+                    Text(state.coverage.state.display(), Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        color = Accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
     }
 }
 
@@ -248,17 +329,31 @@ private fun AdvisoryList(state: AppState, model: AppViewModel, modifier: Modifie
 
 @Composable
 private fun SettingsScreen(state: AppState, model: AppViewModel, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Privacy centre", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        StatusCard("Location", if (state.simulationMode) "Synthetic demo — permission not required" else "Not active outside driving mode")
+        StatusCard("Location", if (state.simulationMode) "On-device GPS in Driving Mode" else "Not active outside driving mode")
         StatusCard("Data retention", "No travel history stored")
-        StatusCard("Voice", "Simulation / controlled testing only")
+        StatusCard("Voice", "Offline TextToSpeech (EN/TA)")
         StatusCard("Network", state.connection)
-        Text("Settings", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 20.dp))
-        Text("English / Tamil voice availability depends on offline device voices.")
-        Text("No analytics, advertising, account requirement or persistent travel identifier.")
-        Spacer(Modifier.height(16.dp))
-        OutlinedButton(onClick = model::clearCache) { Text("Clear local advisory cache") }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            border = BorderStroke(1.dp, Color(0xFFD8E3EE)),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("About this prototype", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("English / Tamil voice availability depends on offline device voices.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                HorizontalDivider(color = Color(0xFFE6EDF5))
+                Text("No analytics, advertising, account requirement, or persistent travel identifier.", style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+        }
+        OutlinedButton(
+            onClick = model::clearCache,
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, Color(0xFFD8E3EE)),
+        ) { Text("Clear local advisory cache", fontWeight = FontWeight.SemiBold) }
     }
 }
 
@@ -272,19 +367,35 @@ private fun DrivingMode(state: AppState, onExit: () -> Unit) {
             VillagePreview { village = false }
             return
         }
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Driving demo", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                TextButton(onClick = onExit) { Text("Exit") }
+                Column(Modifier.weight(1f)) {
+                    Text("Driving mode", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Live offline map · 500 m hazard alerts", style = MaterialTheme.typography.labelSmall, color = Muted)
+                }
+                FilledTonalButton(onClick = onExit, shape = RoundedCornerShape(10.dp)) { Text("Exit") }
             }
             RoutePreview(state, Modifier.weight(1f).fillMaxWidth())
-            if (BuildConfig.DEBUG) {
-                OutlinedButton(onClick = { village = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Village crossing / USB speed demo")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (BuildConfig.DEBUG) {
+                    OutlinedButton(
+                        onClick = { village = true },
+                        modifier = Modifier.weight(1f).height(44.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Color(0xFFD8E3EE)),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                    ) { Text("Village USB", style = MaterialTheme.typography.labelLarge) }
                 }
-            }
-            OutlinedButton(onClick = { routes = false }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (BuildConfig.DEBUG) "500 m approach / USB video demo" else "500 m approach demo")
+                OutlinedButton(
+                    onClick = { routes = false },
+                    modifier = Modifier.weight(1f).height(44.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, Color(0xFFD8E3EE)),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                ) { Text(if (BuildConfig.DEBUG) "Video USB demo" else "500 m demo", style = MaterialTheme.typography.labelLarge) }
             }
         }
         return
@@ -407,12 +518,18 @@ private fun AdvisoryDetails(advisory: Advisory, onClose: () -> Unit) {
 @Composable
 private fun StatusCard(label: String, value: String) {
     Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, Color(0xFFD8E3EE)),
     ) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(label, fontWeight = FontWeight.Bold)
-            Text(value, color = Accent, modifier = Modifier.weight(1f).padding(start = 16.dp))
+            Text(value, color = Accent, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         }
     }
 }

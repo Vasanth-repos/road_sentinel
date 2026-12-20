@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Role } from "./types";
 import { ApiClient } from "./api";
 import { MapPanel } from "./MapPanel";
+import { DrivingMode } from "./DrivingMode";
 import { VideoDemo } from "./VideoDemo";
 import { SignboardSimulator } from "./SignboardSimulator";
 
@@ -12,6 +13,7 @@ const navigation = [
   ["Overview","M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
   ["Verification queue","M9 5H4v16h16V5h-5 M9 3h6v4H9z M8 14l3 3 5-6"],
   ["Map monitoring","M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2z M9 3v15 M15 6v15"],
+  ["Driving mode","M5 17H3v-5l2-5h14l2 5v5h-2 M7 17a2 2 0 1 0 4 0 M13 17a2 2 0 1 0 4 0 M5 12h14"],
   ["Video demo","M3 5h13v14H3z M16 10l6-4v12l-6-4"],
   ["Maintenance","M21 6a6 6 0 0 1-8 8l-7 7-3-3 7-7a6 6 0 0 1 8-8l-4 4 3 3z"],
   ["Coverage","M12 12h.01 M8 8a6 6 0 0 0 0 8 M16 8a6 6 0 0 1 0 8 M5 5a10 10 0 0 0 0 14 M19 5a10 10 0 0 1 0 14"],
@@ -25,7 +27,19 @@ function Icon({path}: {path: string}) {
 }
 
 function Brand() {
-  return <div className="brand"><img className="brand-wordmark" src={import.meta.env.BASE_URL + "road-sentinel-wordmark.png"} alt="Road Sentinel"/></div>;
+  return (
+    <div className="brand" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <img
+        src={import.meta.env.BASE_URL + "road-sentinel-logo.png"}
+        alt="Road Sentinel"
+        style={{ width: 42, height: 42, borderRadius: 10, background: "#fff", objectFit: "contain", flexShrink: 0 }}
+      />
+      <div>
+        <strong style={{ display: "block", fontSize: 16, lineHeight: 1.15 }}>Road Sentinel</strong>
+        <small style={{ color: "#9fb3c7", fontSize: 11 }}>Safety console</small>
+      </div>
+    </div>
+  );
 }
 
 function readTab() {
@@ -35,7 +49,8 @@ function readTab() {
 }
 
 export default function App() {
-  const [token, setToken] = useState(""); const [role, setRole] = useState<Role>("traffic_authority_operator"); const [connected, setConnected] = useState(false); const [tab, setTab] = useState(readTab);
+  const defaultDevToken = import.meta.env.DEV ? (import.meta.env.VITE_DEMO_ADMIN_TOKEN ?? "") : "";
+  const [token, setToken] = useState(defaultDevToken); const [role, setRole] = useState<Role>("traffic_authority_operator"); const [connected, setConnected] = useState(false); const [tab, setTab] = useState(readTab);
   const cache = useQueryClient();
   const [checking, setChecking] = useState(false);
   const [loginError, setLoginError] = useState("");
@@ -104,8 +119,8 @@ export default function App() {
           }}><Icon path="M20 10a8 8 0 1 0-1 7 M20 4v6h-6"/>{refreshing ? "Syncing" : "Refresh"}</button>}
         </div>
       </header>
-      {!connected ? (tab === "Overview" || tab === "Map monitoring") ? <section className="panel public-map"><div className="panel-head"><div><h2>Regional road map</h2><small>Chennai, Chengalpattu, Tiruvallur and Kanchipuram</small></div></div><MapPanel /></section> : accessForm : <>{(tab === "Signboard simulator" || tab === "Rural speeds") && <SignboardSimulator client={client} />}
-      {error && <div className="error-banner">Backend unavailable or unauthorized. Live dashboard values are not shown. <button onClick={signOut}>Change credentials</button></div>}{tab === "Overview" && <Overview summary={summary.data} queueCount={queue.isSuccess ? queue.data.length : undefined} />} {tab === "Verification queue" && <Queue hazards={queue.data ?? []} client={client} />} {tab === "Map monitoring" && <MapPanel />} {tab === "Video demo" && <VideoDemo client={client} />} {tab === "Maintenance" && <Tasks tasks={tasks.data ?? []} />} {tab === "Coverage" && <Coverage summary={summary.data} />} {tab === "Analytics" && <Analytics summary={summary.data} speed={speedAnalytics.data} />} {tab === "Audit centre" && <AuditPanel items={audit.data ?? []} />}</>} </main></div>;
+      {!connected ? tab === "Driving mode" ? <DrivingMode /> : (tab === "Overview" || tab === "Map monitoring") ? <section className="panel public-map"><div className="panel-head"><div><h2>Regional road map</h2><small>Online India roads &amp; districts · Offline atlas for Chennai, Chengalpattu, Tiruvallur and Kanchipuram</small></div></div><MapPanel /></section> : accessForm : <>{(tab === "Signboard simulator" || tab === "Rural speeds") && <SignboardSimulator client={client} />}
+      {error && <div className="error-banner">Backend unavailable or unauthorized. Live dashboard values are not shown. <button onClick={signOut}>Change credentials</button></div>}{tab === "Overview" && <Overview summary={summary.data} queueCount={queue.isSuccess ? queue.data.length : undefined} />} {tab === "Verification queue" && <Queue hazards={queue.data ?? []} client={client} />} {tab === "Map monitoring" && <MapPanel />} {tab === "Driving mode" && <DrivingMode />} {tab === "Video demo" && <VideoDemo client={client} />} {tab === "Maintenance" && <Tasks tasks={tasks.data ?? []} />} {tab === "Coverage" && <Coverage summary={summary.data} />} {tab === "Analytics" && <Analytics summary={summary.data} speed={speedAnalytics.data} />} {tab === "Audit centre" && <AuditPanel items={audit.data ?? []} />}</>} </main></div>;
 }
 
 function Login({ token, setToken, role, setRole, onConnect, checking, error }: { token: string; setToken: (value: string) => void; role: Role; setRole: (value: Role) => void; onConnect: () => void; checking: boolean; error: string }) { return <div className="panel operator-access"><form className="login-card" onSubmit={e=>{ e.preventDefault(); if(token) onConnect(); }}>

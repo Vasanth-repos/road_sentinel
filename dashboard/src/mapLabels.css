@@ -13,12 +13,14 @@ main > .map-wrap { --map-height: clamp(380px, calc(100dvh - 244px), 1080px); }
 }
 .map-toolbar, .map-notice { justify-content: space-between; margin-bottom: 10px; }
 .district-switch {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
   border-radius: 10px;
   padding: 3px;
   background: #edf2f6;
   gap: 2px;
+  max-width: 100%;
 }
 .district-switch button, .map-actions button, .hazard-side-panel > button {
   font-size: 13px;
@@ -30,6 +32,7 @@ main > .map-wrap { --map-height: clamp(380px, calc(100dvh - 244px), 1080px); }
   color: #365268;
   min-height: 34px;
   padding: 7px 11px;
+  white-space: nowrap;
   cursor: pointer;
 }
 .district-switch button:hover, .map-actions button:hover, .hazard-side-panel > button:hover { background: #dae6eb; }
@@ -84,7 +87,7 @@ main > .map-wrap { --map-height: clamp(380px, calc(100dvh - 244px), 1080px); }
 .hazard-side-panel p:last-of-type { font-size: 12px; color: #85491a; }
 .hazard-side-panel .map-actions { border-top: 1px solid #e2eaf0; margin-top: 12px; padding-top: 12px; }
 @container (max-width: 460px) {
-  .district-switch { grid-template-columns: repeat(2, 1fr); width: 100%; }
+  .district-switch { display: grid; grid-template-columns: repeat(2, 1fr); width: 100%; }
   .district-switch button { min-height: 40px; padding-inline: 3px; }
   .map-wrap .map-legend small { margin: 0; }
   .map-notice [role=status] { gap: 2px; }

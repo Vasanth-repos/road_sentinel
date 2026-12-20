@@ -33,7 +33,7 @@ npm.cmd ci --prefix dashboard
 
 Open the [authority console](http://127.0.0.1:5173/) using the configured `ROAD_SENTINEL_ADMIN_TOKEN` (or legacy `VIASHIELD_ADMIN_TOKEN`) and the `traffic_authority_operator` role. The [demo guide](docs/DEMO_GUIDE.md) lists the local synthetic login. Check [API readiness](http://127.0.0.1:8000/ready) if the dashboard cannot connect. For manual startup, follow the Phase 2 and Phase 7 instructions below.
 
-Select **Map monitoring**, choose a district and click a colored pin. The right panel describes the simulated problem. **My location** requests one browser location fix. The demo works without granting permission.
+Select **Map monitoring** or view the map on **Overview**. By default, the map opens zoomed to **Chennai, Thiruvallur, Kanchipuram, and Chengalpattu** using online OpenStreetMap tiles (all India roads and districts at zoom `4–19`), with **All India** in the toolbar to zoom out to the entire country. Use the layer control to switch to **Offline (India states + 4 districts)** when offline (`dashboard/public/india-states.geojson` and `dashboard/public/districts/`). **My location** requests one browser location fix. The demo works without granting permission.
 
 ### Sample video to Android Driving Mode
 
@@ -67,7 +67,7 @@ Run `python -m pytest tests/test_video_demo.py tests/test_ai_tracking.py tests/t
 | Input | Purpose and limits |
 | --- | --- |
 | Synthetic detection frames and calibration | Repeatable stopped-truck scenario. No real CCTV footage or trained-model inference is needed for this test. |
-| [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · ODbL | Local roads, water, land use and place labels for Chennai, Chengalpattu, Thiruvallur and Kanchipuram. The dashboard reads the generated files in `dashboard/public/districts/`. See the [data inventory](data/chennai/README.md) and [export script](scripts/export_district_map.py). |
+| [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · ODbL & DataMeet | Online OpenStreetMap tiles provide all-India roads and districts; the default view opens zoomed to **Chennai, Chengalpattu, Thiruvallur, and Kanchipuram**. Offline fallback uses `dashboard/public/india-states.geojson` (simplified DataMeet state boundaries, pre-2019 names) and generated 4-district files in `dashboard/public/districts/`. See the [data inventory](data/chennai/README.md) and [export script](scripts/export_district_map.py). |
 | Synthetic speed outcomes | Aggregate counts for within-limit, above-limit and uncertain readings. No individual speed history. |
 
 ## 6. Results
@@ -128,7 +128,7 @@ This remains an experimental prototype with no field validation, public warnings
 
 ## Phase 6 Android prototype
 
-The native Kotlin/Compose prototype is in `mobile_app/`. It includes onboarding, home, local safety map surface, advisory list/details, privacy/settings, minimal driving mode, Room metadata cache, Retrofit/OkHttp boundary and local simulation. It requests no background location permission and does not upload GPS coordinates. Build requires Android Studio/Gradle access:
+The native Kotlin/Compose prototype is in `mobile_app/`. It includes onboarding, home, local safety map surface, advisory list/details, privacy/settings, Room metadata cache, Retrofit/OkHttp boundary, and a **Driving Mode** that opens straight into the offline Chennai map with foreground-only on-device GPS dot (last-known fix + GPS/Network updates while open) and Android `TextToSpeech` voice alerts for upcoming simulated hazards (with Mute/Speak controls). It requests no background location permission and does not upload GPS coordinates. Build requires Android Studio/Gradle access:
 
 ```powershell
 cd mobile_app
@@ -170,6 +170,27 @@ The controlled integration runner is `scripts/run_phase9_demo.py`. It executes s
 ```
 
 Convenience scripts are in `scripts/`: `setup.ps1`, `start.ps1`, `stop.ps1`, `check_health.ps1`, `test.ps1`, `start_demo.ps1` and `reset_demo.ps1`. Reset only removes local `.demo` logs/PIDs; it does not reset a database.
+
+### Road Sentinel end-to-end check — 20 December 2026
+
+Summary of changes completed on 20 December 2026:
+
+- **Package & config rename:** renamed `viashield/` → `road_sentinel/` and primary env keys to `ROAD_SENTINEL_*` (with backward-compatible `VIASHIELD_*` fallbacks verified by tests); updated active docs, audit files, and research evidence JSON.
+- **Dashboard map (online India + offline 4-district atlas):** added online OpenStreetMap tiles for all-India roads and districts, simplified offline [india-states.geojson](dashboard/public/india-states.geojson) (`36` states/UTs, DataMeet, pre-2019 boundaries), **All India** toolbar button, single-row toolbar alignment fix in `dashboard/src/mapLabels.css`, and default zoom set to **Chennai, Thiruvallur, Kanchipuram, and Chengalpattu** (`fourDistrictBounds`). Verified all `335` district detail JSON cells (`0` missing, `0` corrupt, `0` empty; `1` unreferenced orphan tile `1595-245.json`).
+- **Dashboard Driving Mode & past hazards:** added public `Driving mode` tab (`dashboard/src/DrivingMode.tsx`) with 3 Chennai demo corridors, optional in-tab GPS, strict **500 m** hazard alert window with browser `speechSynthesis` alerts, toggleable 2014 MoRTH black-spot pins (`TN-101`, `TN-102`), and simulated past-lifecycle records showing resolved vs expired states.
+- **Black-spot panel copy:** replaced `"Current status unknown. No live warning."` in `dashboard/src/MapPanel.tsx` with a safety-review priority prompt.
+- **Local dev token prefill:** added gitignored `dashboard/.env.local` support (`VITE_DEMO_ADMIN_TOKEN`) gated to `import.meta.env.DEV` only so zero credentials are embedded in production builds (`dist/`).
+- **Android APK polish & Driving Mode:** upgraded `mobile_app/` so Driving Mode opens immediately on the offline Chennai map with foreground-only on-device GPS dot (`LocationSession.kt`), **500 m** `ALERT_WINDOW_METERS` voice alert window (`DemoRoute.kt`, `RoutePreview.kt`), and polished bordered Material 3 cards/buttons across Home, Map, Settings, Crash History, and Village Preview.
+
+| Check | Observed result |
+| --- | --- |
+| Python regression (`pytest tests -q --tb=short`) | `95` passed, `2` warnings (Starlette `TestClient` deprecation and `.pytest_cache` permissions) in `4.82s`. |
+| Phase 9 E2E demo (`scripts.run_phase9_demo`) | Ingest `201`, verify `200` (`eligible: true`), advisories `1 → 0`, maintenance `awaiting_resolution_verification`, resolve `200`, speed feedback `warning` / `SLOW DOWN` (`3` aggregates: `1` within / `1` above / `1` uncertain), privacy flags all `false`. |
+| Live API & auth smoke check | `/health` → `{"status":"ok"}`, `/ready` → `{"status":"ready","storage":"memory"}`, `/openapi.json` title → `"Road Sentinel Backend"`, unauthenticated `/api/v1/dashboard/summary` → `403`, authenticated with `Origin: http://127.0.0.1:5173` → `200`, `OPTIONS` CORS preflight → `200`. |
+| Dashboard tests & build | Vitest: `3` test files, `9` tests passed. `tsc -b && vite build` passed (`dist/assets/index-DC_UDWV-.js`). Production bundle scan found `0` occurrences of `local-synthetic-admin`. |
+| Android unit tests & APK | `gradlew.bat :app:testDebugUnitTest :app:assembleDebug --no-daemon` passed; debug APK `14,930,431` bytes ready at `mobile_app/app/build/outputs/apk/debug/app-debug.apk`. |
+
+Not verified in this run: physical Android device install for the latest card-layout APK (phone not attached during last `adb devices` check), PostgreSQL/PostGIS persistence, live CCTV/radar hardware, automated Chrome rendering (no `DevToolsActivePort`), or field accuracy.
 
 ### Road Sentinel end-to-end check — 16 December 2026
 
