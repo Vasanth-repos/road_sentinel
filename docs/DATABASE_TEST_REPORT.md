@@ -3,7 +3,7 @@
 Verified locally:
 
 - ARM64 dependency installation: SQLAlchemy, Alembic, GeoAlchemy2, Psycopg, Shapely, PyProj and NumPy installed successfully.
-- Python syntax compilation for `viashield/` and `migrations/`: passed.
+- Python syntax compilation for `road_sentinel/` and `migrations/`: passed.
 - Docker Compose configuration validation: passed.
 - Synthetic backend and geospatial tests: **18 passed, 1 HTTPX/Starlette deprecation warning**.
 

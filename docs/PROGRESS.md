@@ -26,7 +26,7 @@ Phase 1 environment setup is complete. AI pipeline work remains paused pending a
 
 ## 2026-12-12 — Phase 2 backend foundation
 
-- Added the modular `viashield/` backend package and retained `app.py` as the Uvicorn compatibility entry point.
+- Added the modular `road_sentinel/` backend package and retained `app.py` as the Uvicorn compatibility entry point.
 - Added strict hazard observations, assurance decisions, in-memory repository protocol, lifecycle state machine, coverage gate, role authorization, request-size limit and privacy-preserving logging.
 - Added versioned API endpoints, Swagger support, deterministic synthetic scenario generator and compatibility routes.
 - Added backend architecture, API, assurance, lifecycle and test documentation.
@@ -47,7 +47,7 @@ Phase 2 backend foundation is complete for review. Thresholds and safety behavio
 
 ## 2026-12-13 — Phase 3 review fixes
 
-- Added SQLAlchemy/PostGIS hazard repository selection through `VIASHIELD_STORAGE=postgres`.
+- Added SQLAlchemy/PostGIS hazard repository selection through `ROAD_SENTINEL_STORAGE=postgres` (renamed later from `VIASHIELD_STORAGE`).
 - Added context-managed transaction handling, observation linkage, persisted decisions and lifecycle updates.
 - Added fail-closed road-segment, region, regional-advisory, regional-coverage and static-advisory API routes.
 - Added database check constraints and scoped migration downgrade behavior.
@@ -195,7 +195,7 @@ Phase 2 backend foundation is complete for review. Thresholds and safety behavio
 
 - Relaunched Docker Desktop and confirmed the ARM64 Linux engine is available.
 - Started the documented x86-emulation PostGIS override; the container is healthy, accepts connections, and reports PostGIS 3.4.3.
-- Removed temporary migration runner and isolated diagnostic databases after testing; the main ViaShield database was left running.
+- Removed temporary migration runner and isolated diagnostic databases after testing; the main Road Sentinel database was left running.
 - Python regression suite: 63 passed with one existing Starlette/httpx deprecation warning. Python compilation and `git diff --check` passed.
 - Remaining database blocker: Alembic reports the revision upgrade but does not leave an `alembic_version` table in a clean test database; repository persistence and restart acceptance remain open.
 
@@ -211,7 +211,7 @@ Phase 2 backend foundation is complete for review. Thresholds and safety behavio
 - Fixed `migrations/env.py` to use an explicit committed transaction scope.
 - Reproduced and fixed two repository defects: parent/child flush ordering in `add`, and missing shared `session_scope` import in read/duplicate paths.
 - Isolated verification passed: 14 public tables, `alembic_version=0001_initial`, repository add/get/list/duplicate checks, and persisted hazard/revision records after a PostGIS container restart.
-- Disposable runner and test databases were removed; the main ViaShield database and volume were not deleted or modified.
+- Disposable runner and test databases were removed; the main Road Sentinel database and volume were not deleted or modified.
 
 ## 2026-12-14 — Stage 16.2 security remediation
 

@@ -1,10 +1,10 @@
-# ViaShield comprehensive audit
+# Road Sentinel comprehensive audit
 
 Audit date: 2026-12-13. Scope: repository, documentation, backend, AI pipeline, dashboard, Android source, database setup, research, privacy/security controls, tests and Phase 12–13 artifacts. No source files were changed and no commit/push was performed.
 
 ## Executive conclusion
 
-ViaShield is a substantial local prototype with a modular backend, assurance engine, synthetic reasoning flow, dashboard, mobile source, research preparation and illustrative commercial model. Current Python and dashboard checks pass, but the project is not production-ready and must not advance to Phase 14.
+Road Sentinel is a substantial local prototype with a modular backend, assurance engine, synthetic reasoning flow, dashboard, mobile source, research preparation and illustrative commercial model. Current Python and dashboard checks pass, but the project is not production-ready and must not advance to Phase 14.
 
 ## Highest-priority findings
 

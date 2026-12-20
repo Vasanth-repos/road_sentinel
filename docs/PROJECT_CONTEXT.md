@@ -1,5 +1,5 @@
-# ViaShield / RSOS master handoff
-Working brand: ViaShield. Tagline: Prevent Before Impact. Monitor Roads, Not People.
+# Road Sentinel master handoff
+Working brand: Road Sentinel. Tagline: Prevent Before Impact. Monitor Roads, Not People.
 Primary theme: Safer Speeds on Rural Roads and Highways; supporting: Protecting Two-Wheeler Riders and Pedestrians.
 Non-negotiable: privacy, reliability, prevention. No personal telemetry, crowdsourced vehicle sensing, ANPR, facial recognition, public identification, automatic fines, inferred safe roads or unverified confirmed alerts. No live public alerts until authorized independent safety review. Privacy risk cannot be guaranteed zero.
 ## Scope

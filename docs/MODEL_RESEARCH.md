@@ -4,7 +4,7 @@ Research date: 2026-12-12. This review led to a limited local download of offici
 
 ## Verified sources
 
-| Candidate | Capability and checkpoint availability | Implementation / weight licensing | ViaShield decision |
+| Candidate | Capability and checkpoint availability | Implementation / weight licensing | Road Sentinel decision |
 |---|---|---|---|
 | [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) Nano, Tiny, Small | Official repository lists Nano and Tiny light-model checkpoints and Small standard checkpoint links. The listed inputs are 416 for Nano/Tiny and 640 for Small. | Repository code is Apache-2.0. The repository exposes checkpoint links, but a separate license statement for each `.pth` weight file was not found on the verified page; confirm provenance and redistribution terms before packaging weights. | Primary benchmark candidates. Export to ONNX and use CPU first. |
 | [Qualcomm Yolo-X](https://huggingface.co/qualcomm/Yolo-X) | Official Qualcomm model card provides pre-exported ONNX float/w8a16/w8a8 and QNN DLC assets, based on YOLOX Small. | Model card declares Apache-2.0 and links the original implementation license. Asset-specific redistribution terms still require checking the downloaded artifact metadata before redistribution. | Separate QNN experiment, not the default runtime. The AI Hub page currently says the model is unsupported on Compute chipsets while also listing Snapdragon X Plus 8-Core among devices; actual-device testing is required. |
@@ -16,7 +16,7 @@ Research date: 2026-12-12. This review led to a limited local download of offici
 
 - [ONNX Runtime Python guidance](https://onnxruntime.ai/docs/get-started/with-python) explicitly recommends the CPU package for Arm-based CPUs. Start with `onnxruntime`, not CUDA packages.
 - [ONNX Runtime QNN guidance](https://onnxruntime.ai/docs/execution-providers/QNN-ExecutionProvider.html) supports Windows ARM64 inference with `onnxruntime-qnn` and documents Python 3.11 plus NumPy requirements. QNN models, operator coverage, SDK/runtime versions, and CPU fallback must be verified on the actual Snapdragon X Plus laptop.
-- Qualcomm publishes a Yolo-X Small model page with a 640x640 input, 8.98M parameters, and downloadable ONNX/QNN assets. These are source-reported facts, not ViaShield performance results.
+- Qualcomm publishes a Yolo-X Small model page with a 640x640 input, 8.98M parameters, and downloadable ONNX/QNN assets. These are source-reported facts, not Road Sentinel performance results.
 - Environment inspection: Windows 10 build 26300, ARM64 reported by the runtime, Git 2.51.2, Docker CLI 29.6.2. Python is not installed. Processor WMI inspection was denied, so the exact CPU SKU/cores remains unverified; the user-provided Snapdragon X Plus description is treated as a hypothesis until locally confirmed.
 
 ## Reproducible benchmark plan
@@ -31,7 +31,7 @@ Research date: 2026-12-12. This review led to a limited local download of offici
 
 No target value is an achieved result. Any future acceptance threshold must be approved before benchmarking.
 
-The [AI City Challenge access page](https://www.aicitychallenge.org/ai-city-challenge-dataset-access/) currently says only explicitly listed datasets remain downloadable, and evaluation registration requires an institutional or non-commercial email plus organizer approval. This is not permission to use footage for ViaShield; privacy, terms, and local storage must still be reviewed before access.
+The [AI City Challenge access page](https://www.aicitychallenge.org/ai-city-challenge-dataset-access/) currently says only explicitly listed datasets remain downloadable, and evaluation registration requires an institutional or non-commercial email plus organizer approval. This is not permission to use footage for Road Sentinel; privacy, terms, and local storage must still be reviewed before access.
 
 ## Modular detector and obstruction design
 
