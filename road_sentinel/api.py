@@ -21,7 +21,7 @@ from .repository import InMemoryHazardRepository, SqlAlchemyHazardRepository
 from .security import require_admin, require_source
 from .service import HazardService
 
-logger = logging.getLogger("viashield.api")
+logger = logging.getLogger("road_sentinel.api")
 
 
 class LegacyEvent(BaseModel):
@@ -49,7 +49,7 @@ class Clock:
 
 def create_app(*, clock: Clock | None = None, repository=None, settings: Settings | None = None) -> FastAPI:
     configure_logging()
-    app = FastAPI(title="ViaShield Backend", version="0.2.0", description="Privacy-first synthetic hazard backend")
+    app = FastAPI(title="Road Sentinel Backend", version="0.2.0", description="Privacy-first synthetic hazard backend")
     app_settings = settings or Settings.from_env()
     app_clock = clock or Clock()
     app.add_middleware(
@@ -253,7 +253,7 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
 
     @app.get("/api/v1/system/status", response_model=SystemStatus)
     def system_status() -> SystemStatus:
-        return SystemStatus(service="viashield", status="operational", storage=app_settings.storage_mode, privacy_mode="road_level_only", synthetic_data_only=True)
+        return SystemStatus(service="road_sentinel", status="operational", storage=app_settings.storage_mode, privacy_mode="road_level_only", synthetic_data_only=True)
 
     @app.get("/api/v1/operations/status", response_model=OperationalStatus)
     def operations_status(role: str = Depends(dashboard_dependency)) -> OperationalStatus:
@@ -307,7 +307,7 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
     @app.get("/api/v1/dashboard/summary", response_model=DashboardSummary)
     def dashboard_summary(role: str = Depends(dashboard_dependency)) -> DashboardSummary:
         hazards = service.list_hazards()
-        counts = {state.value: sum(1 for hazard in hazards if hazard and hazard.lifecycle_status == state) for state in __import__("viashield.models", fromlist=["HazardLifecycle"]).HazardLifecycle}
+        counts = {state.value: sum(1 for hazard in hazards if hazard and hazard.lifecycle_status == state) for state in __import__("road_sentinel.models", fromlist=["HazardLifecycle"]).HazardLifecycle}
         return DashboardSummary(generated_at=app_clock.now(), data_freshness="synthetic in-memory data", synthetic_data=True, counts=counts, coverage=[record.model_dump() for record in app_repository.coverage()], recent_activity=[record.model_dump() for record in dashboard_store.audit()[-10:]])
 
     @app.get("/api/v1/dashboard/verification-queue", response_model=list[HazardRecord])

@@ -1,6 +1,6 @@
 # Road Sentinel
 
-Road Sentinel is a road hazard prevention prototype. The local demo uses synthetic events and an offline map. Earlier engineering documents and configuration keys use the name ViaShield.
+Road Sentinel is a road hazard prevention prototype. The local demo uses synthetic events and an offline map. Legacy `VIASHIELD_*` environment variables remain accepted as fallbacks for `ROAD_SENTINEL_*`.
 
 ## 1. Theme and problem
 
@@ -31,7 +31,7 @@ npm.cmd ci --prefix dashboard
 .\Start-Road-Sentinel.bat
 ```
 
-Open the [authority console](http://127.0.0.1:5173/) using the configured `VIASHIELD_ADMIN_TOKEN` and the `traffic_authority_operator` role. The [demo guide](docs/DEMO_GUIDE.md) lists the local synthetic login. Check [API readiness](http://127.0.0.1:8000/ready) if the dashboard cannot connect. For manual startup, follow the Phase 2 and Phase 7 instructions below.
+Open the [authority console](http://127.0.0.1:5173/) using the configured `ROAD_SENTINEL_ADMIN_TOKEN` (or legacy `VIASHIELD_ADMIN_TOKEN`) and the `traffic_authority_operator` role. The [demo guide](docs/DEMO_GUIDE.md) lists the local synthetic login. Check [API readiness](http://127.0.0.1:8000/ready) if the dashboard cannot connect. For manual startup, follow the Phase 2 and Phase 7 instructions below.
 
 Select **Map monitoring**, choose a district and click a colored pin. The right panel describes the simulated problem. **My location** requests one browser location fix. The demo works without granting permission.
 
@@ -93,14 +93,14 @@ The engineering knowledge base is in `docs/`. Historical report material remains
 
 ## Phase 2 backend
 
-The modular backend is exposed through `app.py` and the `viashield/` package. It uses strict synthetic road-level observations, an in-memory repository, a rule-based Safety Assurance Engine, explicit lifecycle transitions, coverage states and role-protected verification/resolution.
+The modular backend is exposed through `app.py` and the `road_sentinel/` package. It uses strict synthetic road-level observations, an in-memory repository, a rule-based Safety Assurance Engine, explicit lifecycle transitions, coverage states and role-protected verification/resolution.
 
 ```powershell
 & '.\.venv\Scripts\python.exe' -m pytest tests
 & '.\.venv\Scripts\python.exe' -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/docs` for Swagger UI. Set `VIASHIELD_SOURCE_TOKEN` and `VIASHIELD_ADMIN_TOKEN` in the environment for non-synthetic use. This phase does not include PostgreSQL/PostGIS, mobile clients, live CCTV, pretrained model execution or public alerts.
+Open `http://127.0.0.1:8000/docs` for Swagger UI. Set `ROAD_SENTINEL_SOURCE_TOKEN` and `ROAD_SENTINEL_ADMIN_TOKEN` in the environment for non-synthetic use. This phase does not include PostgreSQL/PostGIS, mobile clients, live CCTV, pretrained model execution or public alerts.
 
 For local PostGIS testing on Windows ARM64, the default compose file remains native-ARM64 intent and is blocked by the official image manifest. An explicit x86 emulation override is available for functional integration only: `docker compose -f docker-compose.yml -f docker-compose.local-x86-emulation.yml up -d postgis`. This is not a native ARM64 performance or deployment result.
 
@@ -149,7 +149,7 @@ npm.cmd run build
 npm.cmd run dev -- --host 127.0.0.1
 ```
 
-Run the backend separately on `127.0.0.1:8000`. Enter the configured `VIASHIELD_ADMIN_TOKEN` and an authorized role in the dashboard. Dashboard values are synthetic/in-memory unless PostGIS-backed APIs are available; no government adoption or production readiness is implied.
+Run the backend separately on `127.0.0.1:8000`. Enter the configured `ROAD_SENTINEL_ADMIN_TOKEN` and an authorized role in the dashboard. Dashboard values are synthetic/in-memory unless PostGIS-backed APIs are available; no government adoption or production readiness is implied.
 
 ## Phase 8 anonymous speed feedback simulator
 

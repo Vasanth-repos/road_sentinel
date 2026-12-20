@@ -65,7 +65,7 @@ class InMemoryHazardRepository:
 
 
 class SqlAlchemyHazardRepository:
-    """PostGIS-backed repository used when VIASHIELD_STORAGE=postgres."""
+    """PostGIS-backed repository used when ROAD_SENTINEL_STORAGE=postgres (or legacy VIASHIELD_STORAGE=postgres)."""
 
     def __init__(self, factory) -> None:
         self.factory = factory

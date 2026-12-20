@@ -4,7 +4,7 @@ import time
 
 import httpx
 
-from viashield.models import CoverageState, Direction, HazardType, Observation, Severity, SourceHealth, VerificationStatus
+from road_sentinel.models import CoverageState, Direction, HazardType, Observation, Severity, SourceHealth, VerificationStatus
 
 from .privacy import RoadLevelObservation
 

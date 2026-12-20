@@ -1,4 +1,4 @@
-# ViaShield / RSOS — engineering instructions
+# Road Sentinel — engineering instructions
 Build a privacy-first, reliability-first, prevention-first road safety prototype. Never claim production readiness or accident reduction without evidence. No user vehicle sensing, crowdsourced travel telemetry, facial recognition, ANPR, personal driving profiles, or uploaded GPS history. No raw video leaves the authorized processing environment. No public alerts during development. Unknown coverage is not safe; expired is not resolved. Never display identities on signs. Use synthetic fixtures first, clearly labeled. Do not download restricted datasets or upload footage to external services. Keep secrets out of Git. Check licenses and ARM64 compatibility before installing dependencies. Ask before external access or paid services. Run tests after every milestone; document failures honestly.
 
 ## First milestone only
@@ -13,4 +13,4 @@ Inspect environment (Windows ARM64 or other architecture, Python, Git, Docker av
 6. Shadow testing, independent safety/privacy review and authorized controlled pilot before any live warnings. Measure precision, recall, latency, false alerts, coverage and exposure-adjusted conflicts. Targets are not achieved results.
 
 ## Context precedence
-Read docs/PROJECT_CONTEXT.md, docs/RISK_REGISTER.md and docs/REPORT_TEXT.txt before planning. The latest privacy restrictions in this AGENTS.md override all older research and teammate proposals. Older reports are historical references, not approved requirements. Never implement a conflicting feature. Record decisions and actual test results in docs/PROGRESS.md. Ask about unresolved scope rather than guessing. ViaShield is a working brand, not trademark-verified.
+Read docs/PROJECT_CONTEXT.md, docs/RISK_REGISTER.md and docs/REPORT_TEXT.txt before planning. The latest privacy restrictions in this AGENTS.md override all older research and teammate proposals. Older reports are historical references, not approved requirements. Never implement a conflicting feature. Record decisions and actual test results in docs/PROGRESS.md. Ask about unresolved scope rather than guessing. Road Sentinel is a working brand, not trademark-verified.

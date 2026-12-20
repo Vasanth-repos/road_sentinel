@@ -4,11 +4,11 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from typing import Callable
 
-from viashield.assurance import SafetyAssuranceEngine
-from viashield.config import Settings
-from viashield.models import Observation
-from viashield.repository import InMemoryHazardRepository
-from viashield.synthetic import synthetic_observations
+from road_sentinel.assurance import SafetyAssuranceEngine
+from road_sentinel.config import Settings
+from road_sentinel.models import Observation
+from road_sentinel.repository import InMemoryHazardRepository
+from road_sentinel.synthetic import synthetic_observations
 
 
 @dataclass(frozen=True)

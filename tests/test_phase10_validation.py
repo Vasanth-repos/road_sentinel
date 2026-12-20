@@ -1,6 +1,6 @@
 import pytest
 
-from viashield.validation import capacity_estimate, event_metrics, false_alerts_per_camera_hour
+from road_sentinel.validation import capacity_estimate, event_metrics, false_alerts_per_camera_hour
 
 
 def test_event_metrics_are_deterministic() -> None:

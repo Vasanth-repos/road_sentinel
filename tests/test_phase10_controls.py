@@ -1,5 +1,5 @@
-from viashield.api import create_app
-from viashield.config import Settings
+from road_sentinel.api import create_app
+from road_sentinel.config import Settings
 from fastapi.testclient import TestClient
 
 

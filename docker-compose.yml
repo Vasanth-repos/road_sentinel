@@ -4,18 +4,18 @@ services:
     platform: linux/arm64
     restart: unless-stopped
     environment:
-      POSTGRES_DB: viashield
-      POSTGRES_USER: viashield
-      POSTGRES_PASSWORD: viashield_dev
+      POSTGRES_DB: road_sentinel
+      POSTGRES_USER: road_sentinel
+      POSTGRES_PASSWORD: road_sentinel_dev
     ports:
       - "5432:5432"
     volumes:
-      - viashield_postgis:/var/lib/postgresql/data
+      - road_sentinel_postgis:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U viashield -d viashield"]
+      test: ["CMD-SHELL", "pg_isready -U road_sentinel -d road_sentinel"]
       interval: 5s
       timeout: 5s
       retries: 12
 
 volumes:
-  viashield_postgis:
+  road_sentinel_postgis:

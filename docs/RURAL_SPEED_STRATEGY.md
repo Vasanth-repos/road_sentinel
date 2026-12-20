@@ -34,7 +34,7 @@ These are overlapping national categories. Their intersection cannot be inferred
 
 P0 means required for a credible speed demonstration. P1 supports a controlled study. P2 follows evidence from that study. Cost, permits, theft protection, local maintenance, language comprehension and independent safety review remain deployment constraints.
 
-Code reviewed includes [route simulation](../mobile_app/app/src/main/java/com/roadsentinel/mobile/domain/DemoRoute.kt), [browser simulator](../dashboard/src/signboardDecision.ts), [compliance checks](../signboard/compliance.py), [board decisions](../signboard/decision.py), [video review](../viashield/video_demo.py) and [deployment readiness](DEPLOYMENT_READINESS.md).
+Code reviewed includes [route simulation](../mobile_app/app/src/main/java/com/roadsentinel/mobile/domain/DemoRoute.kt), [browser simulator](../dashboard/src/signboardDecision.ts), [compliance checks](../signboard/compliance.py), [board decisions](../signboard/decision.py), [video review](../road_sentinel/video_demo.py) and [deployment readiness](DEPLOYMENT_READINESS.md).
 
 ## 3. The differentiating experiment
 

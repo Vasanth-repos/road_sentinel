@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
 
 from app import Clock, create_app
-from viashield.config import Settings
+from road_sentinel.config import Settings
 
 
 class FakeClock(Clock):

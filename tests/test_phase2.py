@@ -3,8 +3,8 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
-from viashield.api import Clock, create_app
-from viashield.synthetic import synthetic_observations
+from road_sentinel.api import Clock, create_app
+from road_sentinel.synthetic import synthetic_observations
 
 
 NOW = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)

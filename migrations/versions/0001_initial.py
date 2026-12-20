@@ -1,6 +1,6 @@
 """Create the Phase 3 PostGIS schema."""
 from alembic import op
-from viashield import db_models  # noqa: F401
+from road_sentinel import db_models  # noqa: F401
 
 revision = "0001_initial"
 down_revision = None

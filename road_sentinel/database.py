@@ -13,7 +13,10 @@ class Base(DeclarativeBase):
 
 
 def database_url() -> str:
-    return os.getenv("VIASHIELD_DATABASE_URL", "postgresql+psycopg://viashield:viashield_dev@localhost:5432/viashield")
+    return os.getenv(
+        "ROAD_SENTINEL_DATABASE_URL",
+        os.getenv("VIASHIELD_DATABASE_URL", "postgresql+psycopg://road_sentinel:road_sentinel_dev@localhost:5432/road_sentinel"),
+    )
 
 
 def create_session_factory(url: str | None = None) -> sessionmaker[Session]:

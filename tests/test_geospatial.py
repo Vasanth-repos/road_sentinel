@@ -1,6 +1,6 @@
 from shapely.geometry import LineString, Point
 
-from viashield.geospatial import RoadCandidate, associate_road
+from road_sentinel.geospatial import RoadCandidate, associate_road
 
 
 def test_association_uses_projected_metre_distance_and_direction() -> None:

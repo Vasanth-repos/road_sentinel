@@ -1,6 +1,6 @@
 # Geospatial Engine
 
-`viashield/geospatial.py` projects WGS84 coordinates into the local UTM zone before calculating metre distances. It does not subtract latitude/longitude values as metres.
+`road_sentinel/geospatial.py` projects WGS84 coordinates into the local UTM zone before calculating metre distances. It does not subtract latitude/longitude values as metres.
 
 Association requires a verified candidate, a bounded distance and a matching permitted direction. Parallel/service-road candidates within the ambiguity tolerance are withheld. Opposite-direction candidates return `DIRECTION_MISMATCH`; no candidate returns an explicit uncertainty code.
 
