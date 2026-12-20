@@ -4,21 +4,64 @@ Road Sentinel is a road hazard prevention prototype. The local demo uses synthet
 
 ## 1. Theme and problem
 
-A truck stopped in an active lane can obstruct approaching traffic. A truck parked on the shoulder or waiting in congestion can look similar. The challenge is to flag a genuine obstruction early, avoid false warnings and withdraw an advisory when an authorized reviewer confirms the road has reopened.
+**Theme: Safer Speeds on Rural Roads and Highways.** In 2024, India recorded **487,707 reported crashes** and **177,175 fatalities** (MoRTH, *Road Accidents in India 2024*, as cited in the pitch deck). Rural areas accounted for **70.8%** of road deaths, over-speeding was linked to roughly **70%** of crashes, and National Highways carried **36.6%** of deaths on about **31%** of accidents. Global WHO research further associates a **1% higher mean speed** with approximately **4% higher fatal crash risk**.
+
+**Who is at risk and where:**
+
+- **Two-wheeler riders** (`45.1%` of National Highway road deaths in 2024) — vulnerable to sudden braking and unexpected obstacles.
+- **Pedestrians** (`17.6%` of National Highway road deaths in 2024) — exposed to fast-moving traffic near village and school crossings.
+- **Heavy vehicle drivers** — affected by stopped vehicles, narrow stretches, and limited sightlines.
+- **High-risk conditions:** high speed, night driving, fog/glare/dust, blind bends, narrow roads, village & school crossings, and temporary work zones.
+
+**Everyday road hazards (deck scope):** (1) overspeeding, (2) roadside truck parking, (3) encroachment / narrow road, (4) unsafe pedestrian crossings, (5) wrong-way driving, (6) blind curves, (7) potholes and roadworks, and (8) waterlogging.
+
+**Illustrative Tamil Nadu incidents cited in the deck:**
+
+- **24 May 2025 — Tindivanam, Tamil Nadu:** bus collided with a stationary water tanker; driver died and over 20 were injured; police alleged missing proper warning signs.
+- **22 May 2025 — Sengipatti, Thanjavur:** van and government bus collided on a highway affected by a road and traffic diversion; 5 lives lost and 8 injured.
+
+*Current prototype focus:* stationary active-lane vehicle obstructions, camera coverage visibility, closed-loop resolution, and simulated rural-approach speed feedback. Other hazard classes remain future phases requiring approved datasets and validation.
 
 ## 2. Solution overview
 
-Traffic operators review suspected hazards and decide whether the evidence supports an advisory. Maintenance teams record corrective work. Safety analysts inspect aggregate counts. The prototype demonstrates this workflow locally without sending public alerts.
+Road Sentinel is a **privacy-first, reliability-driven** preventive road safety prototype built on existing authorized infrastructure (cameras, digital signboards, road maps, and aggregate records).
 
-**Privacy First · Reliability First · Prevention First.** The demo uses road-level observations without vehicle identities or personal travel histories. Missing coverage never means a road is clear.
+- **Traffic operators** verify or reject suspected hazards before any warning is eligible.
+- **Maintenance coordinators** track inspection and clearance tasks through verified closure.
+- **Safety analysts** review aggregate hazard, coverage, and speed-outcome trends.
+- **Road users** are served through advance warnings (approved roadside digital signboards in the target system, and an optional on-device companion preview in the prototype) without collecting personal travel histories.
+
+**Privacy First · Reliability First · Prevention First.** Missing coverage never means a road is clear, and an expired alert never means a hazard is resolved.
+
+| Existing approach | Road Sentinel |
+| --- | --- |
+| Traffic monitoring and post-crash enforcement | Prevention-first interventions |
+| Identifies vehicles / people | Anonymous road-level intelligence |
+| Sends raw alerts | Verifies via Safety Assurance Engine, then alerts |
+| Shows monitored feeds only | Also surfaces blind spots (`unknown ≠ safe`) |
+| Uploads user location | On-device location matching (no GPS history uploaded) |
+| Manages isolated incidents | Closed-loop verified hazard resolution |
+| Standalone monitoring systems | Connected detection, assurance, warning & review layer |
 
 ## 3. How it works
 
-1. **Detect.** The [synthetic runner](scripts/run_phase9_demo.py) supplies simulated truck detections to the Python pipeline. The pipeline checks lane position and stationary duration.
-2. **Validate.** FastAPI receives the observation. The Safety Assurance Engine checks source health, evidence, direction, coverage and freshness. Confidence alone cannot authorize publication.
-3. **Verify.** An authorized operator reviews the candidate. An eligible, verified event appears in the local advisory feed.
-4. **Resolve.** A maintenance coordinator updates the inspection task. Authorized resolution withdraws the advisory. Expiry suppresses stale warnings without marking the incident resolved.
-5. **Inspect.** The React dashboard displays backend aggregates and a Leaflet map. The 48 map pins are independent simulations. Running the synthetic workflow does not move those pins or populate the browser session.
+### Architecture flow (6 stages)
+
+1. **Authorized inputs** — existing CCTV (recorded sample footage in the prototype), road maps, and aggregate accident records.
+2. **Hazard detection** — local AI and context-aware reasoning (`YOLOX` ONNX + `ByteTrack`, lane zones, stationary duration, traffic context).
+3. **Privacy protection** — only anonymous road-level metadata leaves the local processor; no faces, plates, or personal travel histories.
+4. **Secure road database** — stores road segments, coverage states, lifecycle history, and safety decisions (in-memory demo by default; PostgreSQL/PostGIS schema implemented for database mode).
+5. **Preventive warnings** — voice alerts in Android demo preview, virtual digital signboard simulator, and authority dashboard (*no live public alerts during development*).
+6. **Closed-loop hazard resolution** — `Investigate → Resolve → Verify → Update`; authorized verification is required before withdrawing an unresolved hazard.
+
+**Safety Assurance gate:** `Hazard detected → Enough evidence? → Yes: Warn / No: Recheck` (confidence score alone can never publish an alert).
+
+### Stack & four-phase rollout
+
+- **Stack:** Python, OpenCV, FastAPI, PostgreSQL / PostGIS, ONNX Runtime, HTTPS + role-based access (RBAC), React + Leaflet dashboard, OpenStreetMap, and Kotlin / Compose / Room / TTS Android prototype.
+- **Rollout phases:** (1) approved recorded-data prototype → (2) shadow testing without public alerts → (3) controlled authorized pilot → (4) scale only after safety and privacy validation.
+- **Key blockers before pilot:** camera permission, verified road data, and production integration.
+- **Evaluation parameters (target framework, not yet field-measured):** overspeeding events per 1,000 observed vehicles, validated near-miss conflicts per 1,000 vehicles, precision/recall/false alerts, end-to-end latency & distraction, and exposure-adjusted crash rates against a comparison corridor.
 
 ## 4. Setup and run
 
@@ -31,7 +74,7 @@ npm.cmd ci --prefix dashboard
 .\Start-Road-Sentinel.bat
 ```
 
-Open the [authority console](http://127.0.0.1:5173/) using the configured `ROAD_SENTINEL_ADMIN_TOKEN` (or legacy `VIASHIELD_ADMIN_TOKEN`) and the `traffic_authority_operator` role. The [demo guide](docs/DEMO_GUIDE.md) lists the local synthetic login. Check [API readiness](http://127.0.0.1:8000/ready) if the dashboard cannot connect. For manual startup, follow the Phase 2 and Phase 7 instructions below.
+Open the [authority console](http://127.0.0.1:5173/) using the configured `ROAD_SENTINEL_ADMIN_TOKEN` (or legacy `VIASHIELD_ADMIN_TOKEN`) and the `traffic_authority_operator` role. For **local synthetic loopback demo only**, the default token in [config/demo.env.example](config/demo.env.example) and [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) is `local-synthetic-admin` (replace it with a strong environment variable before any non-synthetic use). Check [API readiness](http://127.0.0.1:8000/ready) if the dashboard cannot connect. For manual startup, follow the Phase 2 and Phase 7 instructions below.
 
 Select **Map monitoring** or view the map on **Overview**. By default, the map opens zoomed to **Chennai, Thiruvallur, Kanchipuram, and Chengalpattu** using online OpenStreetMap tiles (all India roads and districts at zoom `4–19`), with **All India** in the toolbar to zoom out to the entire country. Use the layer control to switch to **Offline (India states + 4 districts)** when offline (`dashboard/public/india-states.geojson` and `dashboard/public/districts/`). **My location** requests one browser location fix. The demo works without granting permission.
 
@@ -69,21 +112,29 @@ Run `python -m pytest tests/test_video_demo.py tests/test_ai_tracking.py tests/t
 | Synthetic detection frames and calibration | Repeatable stopped-truck scenario. No real CCTV footage or trained-model inference is needed for this test. |
 | [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · ODbL & DataMeet | Online OpenStreetMap tiles provide all-India roads and districts; the default view opens zoomed to **Chennai, Chengalpattu, Thiruvallur, and Kanchipuram**. Offline fallback uses `dashboard/public/india-states.geojson` (simplified DataMeet state boundaries, pre-2019 names) and generated 4-district files in `dashboard/public/districts/`. See the [data inventory](data/chennai/README.md) and [export script](scripts/export_district_map.py). |
 | Synthetic speed outcomes | Aggregate counts for within-limit, above-limit and uncertain readings. No individual speed history. |
+| Deck reference datasets *(proposed candidates — not bundled in Git)* | Vehicles: `BMD-45` · Indian roads: `India Driving Dataset (IDD)` · Road damage: `RDD2022` · Construction: `ROADWork` · Crash / weather: `MoRTH` / `Open-Meteo`. Availability, licenses, and privacy review required before any download. |
 
 ## 6. Results
 
-On 16 December 2026, **43 Python tests and 4 dashboard tests passed**. The production build succeeded. The in-memory demo produced one eligible advisory after verification and zero after resolution. An unauthenticated dashboard request returned HTTP 403.
+On **20 December 2026**, **`95` Python tests**, **`9` dashboard Vitest tests (`3` files)**, the dashboard production build (`tsc -b && vite build`), and Android `:app:testDebugUnitTest :app:assembleDebug` all passed. The Phase 9 end-to-end demo completed cleanly (`ingest 201` → `verify 200`, `eligible: true` → advisory count `1 → 0` after authorized resolution; `3` aggregate speed counts: `1` within / `1` above / `1` uncertain; privacy flags all `false`). Unauthenticated dashboard requests returned `HTTP 403`.
 
-The browser check covered four district shortcuts and Analytics at 390 and 1366 px. The map needs the local district files. Location permission denial or a position outside the map bounds prevents a location marker. These tests do not establish field accuracy or accident reduction. See the [test commands, conditions and limitations](#road-sentinel-end-to-end-check--16-december-2026).
+**Where it fails / current limits:** These checks use synthetic fixtures and in-memory storage; they do not establish real-world model accuracy, latency on edge hardware, or crash reduction. PostgreSQL/PostGIS persistence, live CCTV/radar feeds, automated Chrome visual checks, and physical phone installation of the very latest logo build were not exercised in the 20 December automated test run. See [Road Sentinel end-to-end check — 20 December 2026](#road-sentinel-end-to-end-check--20-december-2026).
 
 ## 7. Demo and pitch links
 
+- **Pitch deck (Google Drive — Link 1)** — [Road Sentinel PPT](https://drive.google.com/file/d/1cKmLjqyEU2P7IUMMzKquS8iuivJM2sjr/view?usp=sharing)
+- **Pitch deck (Google Drive — Link 2)** — [Road Sentinel PPT (Drive link)](https://drive.google.com/file/d/1CInXCj2NDjZi9i0zx5s4DYAAg3HOUtQc/view?usp=drive_link)
+- **Pitch deck (Canva)** — [RoadSentinel presentation on Canva](https://www.canva.com/d/bERp6bueupD31pY)
 - **Demo video** — No recording link supplied yet. Follow the [five-minute demo script](docs/HACKATHON_DEMO_SCRIPT.md) alongside the Phase 9 test instructions below.
-- **Pitch deck** — [RoadSentinel presentation on Canva](https://www.canva.com/d/bERp6bueupD31pY). Access depends on the deck's sharing settings.
 
 ## 8. Team
 
-Git history credits **Vasanth-repos** with the offline Chennai mobile map, backend persistence integration, security hardening and YOLOX validation groundwork. Individual team members and their responsibilities have yet to be confirmed. The [team strategy](docs/TEAM_STRATEGY.md) describes planned roles.
+| Member | Role | Responsibilities |
+| --- | --- | --- |
+| **Tharunprasath S** | Team Lead & Developer | Project Architecture · Backend Development · System Integration |
+| **Vasanthabalan B** | ML Engineer & Analyst | Machine Learning Model · Data Analysis · Performance Testing |
+| **Sudharsan S** | Frontend Developer | Web & Mobile App · UI/UX Design · User Experience |
+| **Sudhashini S** | DevOps & Researcher | Deployment & Hosting · Documentation · Research & Insights |
 
 ---
 
