@@ -119,7 +119,7 @@ export default function App() {
       {error && <div className="error-banner">Backend unavailable. Live dashboard values are not shown. <button onClick={() => {
         void summary.refetch(); void queue.refetch(); void speedAnalytics.refetch(); void tasks.refetch(); void audit.refetch();
       }}>Retry</button></div>}
-      {tab === "Overview" && <Overview summary={summary.data} queueCount={queue.isSuccess ? queue.data.length : undefined} onNavigate={navigate} />}
+      {tab === "Overview" && <Overview summary={summary.data} />}
       {tab === "Verification queue" && <Queue hazards={queue.data ?? []} client={client} />}
       {tab === "Driving mode" && <DrivingMode />}
       {tab === "Hazard detection demo" && <VideoDemo client={client} />}
@@ -183,20 +183,11 @@ export default function App() {
   </div>;
 }
 
-function Overview({ summary, queueCount, onNavigate }: { summary?: import("./types").Summary; queueCount?: number; onNavigate: (tab: string) => void }) {
+function Overview({ summary }: { summary?: import("./types").Summary }) {
   const highCount = TAMIL_NADU_HAZARDS.filter(h => h.severity === "High").length;
   const mediumCount = TAMIL_NADU_HAZARDS.filter(h => h.severity === "Medium").length;
 
   return <>
-    {queueCount != null && queueCount > 0 && (
-      <div className="urgent-banner" role="region" aria-label="Pending reviews">
-        <div>
-          <strong>{queueCount} {queueCount === 1 ? "hazard awaits" : "hazards await"} operator verification</strong>
-          <small>Unverified detections remain suppressed until reviewed by an authorized officer.</small>
-        </div>
-        <button className="primary" onClick={() => onNavigate("Verification queue")}>Review Hazards →</button>
-      </div>
-    )}
     <section className="panel" style={{ marginBottom: 20 }}>
       <MapPanel showLocation={false} />
     </section>

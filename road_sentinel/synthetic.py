@@ -64,7 +64,7 @@ def seed_demo_state(*, repository, service, dashboard_store, now: datetime) -> N
         summary: str,
         *,
         observed_offset_min: int = -10,
-        expires_offset_min: int = 45,
+        expires_offset_min: int = 12 * 60,
         source_health: str = "healthy",
         coverage_status: str = "monitored",
         verification_status: str = "unverified",

@@ -9,7 +9,7 @@ VALID_TRANSITIONS: dict[HazardLifecycle, set[HazardLifecycle]] = {
     HazardLifecycle.pending_verification: {HazardLifecycle.verified, HazardLifecycle.rejected},
     HazardLifecycle.verified: {HazardLifecycle.active, HazardLifecycle.expired, HazardLifecycle.rejected},
     HazardLifecycle.active: {HazardLifecycle.under_investigation, HazardLifecycle.expired},
-    HazardLifecycle.under_investigation: {HazardLifecycle.active, HazardLifecycle.resolved},
+    HazardLifecycle.under_investigation: {HazardLifecycle.active, HazardLifecycle.resolved, HazardLifecycle.expired},
     HazardLifecycle.resolved: set(),
     HazardLifecycle.expired: set(),
     HazardLifecycle.rejected: set(),
