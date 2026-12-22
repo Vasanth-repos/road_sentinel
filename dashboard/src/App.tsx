@@ -55,6 +55,13 @@ export default function App() {
   const [checking, setChecking] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [session, setSession] = useState(0);
+  const [welcomeOpen, setWelcomeOpen] = useState(true);
+  useEffect(() => {
+    if (!welcomeOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setWelcomeOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [welcomeOpen]);
   useEffect(() => {
     const restore = () => setTab(readTab());
     window.addEventListener("popstate", restore);
@@ -119,8 +126,61 @@ export default function App() {
           }}><Icon path="M20 10a8 8 0 1 0-1 7 M20 4v6h-6"/>{refreshing ? "Syncing" : "Refresh"}</button>}
         </div>
       </header>
-      {!connected ? tab === "Driving mode" ? <DrivingMode /> : (tab === "Overview" || tab === "Map monitoring") ? <section className="panel public-map"><div className="panel-head"><div><h2>Regional road map</h2><small>Online India roads &amp; districts · Offline atlas for Chennai, Chengalpattu, Tiruvallur and Kanchipuram</small></div></div><MapPanel /></section> : accessForm : <>{(tab === "Signboard simulator" || tab === "Rural speeds") && <SignboardSimulator client={client} />}
-      {error && <div className="error-banner">Backend unavailable or unauthorized. Live dashboard values are not shown. <button onClick={signOut}>Change credentials</button></div>}{tab === "Overview" && <Overview summary={summary.data} queueCount={queue.isSuccess ? queue.data.length : undefined} />} {tab === "Verification queue" && <Queue hazards={queue.data ?? []} client={client} />} {tab === "Map monitoring" && <MapPanel />} {tab === "Driving mode" && <DrivingMode />} {tab === "Video demo" && <VideoDemo client={client} />} {tab === "Maintenance" && <Tasks tasks={tasks.data ?? []} />} {tab === "Coverage" && <Coverage summary={summary.data} />} {tab === "Analytics" && <Analytics summary={summary.data} speed={speedAnalytics.data} />} {tab === "Audit centre" && <AuditPanel items={audit.data ?? []} />}</>} </main></div>;
+      {!connected ? tab === "Driving mode" ? <DrivingMode /> : (tab === "Overview" || tab === "Map monitoring") ? <section className="panel public-map"><div className="panel-head"><div><h2>Regional road map</h2><small>Online India roads &amp; districts · Offline four-district atlas</small></div></div><MapPanel key={tab} showLocation={tab === "Map monitoring"} /></section> : accessForm : <>{(tab === "Signboard simulator" || tab === "Rural speeds") && <SignboardSimulator client={client} />}
+      {error && <div className="error-banner">Backend unavailable or unauthorized. Live dashboard values are not shown. <button onClick={signOut}>Change credentials</button></div>}{tab === "Overview" && <Overview summary={summary.data} queueCount={queue.isSuccess ? queue.data.length : undefined} />} {tab === "Verification queue" && <Queue hazards={queue.data ?? []} client={client} />} {tab === "Map monitoring" && <MapPanel />} {tab === "Driving mode" && <DrivingMode />} {tab === "Video demo" && <VideoDemo client={client} />} {tab === "Maintenance" && <Tasks tasks={tasks.data ?? []} />} {tab === "Coverage" && <Coverage summary={summary.data} />} {tab === "Analytics" && <Analytics summary={summary.data} speed={speedAnalytics.data} />} {tab === "Audit centre" && <AuditPanel items={audit.data ?? []} />}</>} </main>
+    {welcomeOpen && (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="welcome-title"
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 2000,
+          background: "rgba(16, 36, 61, 0.55)",
+          display: "grid",
+          placeItems: "center",
+          padding: 20,
+        }}
+      >
+        <div
+          style={{
+            width: "min(460px, 100%)",
+            background: "#fff",
+            borderRadius: 16,
+            padding: 24,
+            boxShadow: "0 20px 60px rgba(7, 21, 35, 0.32)",
+            display: "grid",
+            gap: 12,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <img
+              src={import.meta.env.BASE_URL + "road-sentinel-logo.png"}
+              alt="Road Sentinel"
+              style={{ width: 40, height: 40, borderRadius: 10, objectFit: "contain" }}
+            />
+            <div>
+              <p className="eyebrow" style={{ margin: 0 }}>Welcome to Road Sentinel</p>
+              <h2 id="welcome-title" style={{ marginTop: 2 }}>Prototype scope</h2>
+            </div>
+          </div>
+          <p style={{ margin: 0, lineHeight: 1.5, color: "#233c52" }}>
+            This prototype is designed to work in four districts of Tamil Nadu: Chennai, Tiruvallur, Kancheepuram, and Chengalpattu.
+          </p>
+          <button
+            type="button"
+            className="primary"
+            autoFocus
+            onClick={() => setWelcomeOpen(false)}
+            style={{ justifySelf: "end", padding: "10px 20px", borderRadius: 10, cursor: "pointer" }}
+          >
+            Continue
+          </button>
+        </div>
+      </div>
+    )}
+  </div>;
 }
 
 function Login({ token, setToken, role, setRole, onConnect, checking, error }: { token: string; setToken: (value: string) => void; role: Role; setRole: (value: Role) => void; onConnect: () => void; checking: boolean; error: string }) { return <div className="panel operator-access"><form className="login-card" onSubmit={e=>{ e.preventDefault(); if(token) onConnect(); }}>
@@ -137,7 +197,7 @@ function Login({ token, setToken, role, setRole, onConnect, checking, error }: {
   </div>
 }
 
-function Overview({ summary, queueCount }: { summary?: import("./types").Summary; queueCount?: number }) { const counts = summary?.counts ?? {}; return <><section className="metric-grid">{[["Active verified hazards", counts.active ?? 0, "Live eligible records"], ["Pending verification", queueCount, "Requires authorized review"], ["Under investigation", counts.under_investigation ?? 0, "Closed-loop follow-up"], ["Expired unresolved", counts.expired ?? 0, "Not automatically resolved"]].map(([label, value, hint], i) => <article className="metric" key={String(label)}><span><Icon path={navigation[[7,1,5,4][i]][1]}/>{label}</span><strong>{summary && value != null ? String(value) : "\u2014"}</strong><small>{hint}</small></article>)}</section><div className="two-column"><section className="panel"><div className="panel-head"><div><h2>Crash history</h2><small>Published reports · Historical data</small></div><span className="badge amber">Archive</span></div><MapPanel /></section><section className="panel"><div className="panel-head"><div><h2>Recent authorized activity</h2><small>{summary?.data_freshness ?? "Unavailable"}</small></div></div>{summary?.recent_activity?.length ? summary.recent_activity.map((item, index) => <div className="activity" key={index}><span className="dot blue"/><div><strong>{String(item.action_type ?? "Action")}</strong><small>{String(item.outcome ?? "Recorded")}</small></div></div>) : <Empty text="No activity data available" />}</section></div></> }
+function Overview({ summary, queueCount }: { summary?: import("./types").Summary; queueCount?: number }) { const counts = summary?.counts ?? {}; return <><section className="metric-grid">{[["Active verified hazards", counts.active ?? 0, "Live eligible records"], ["Pending verification", queueCount, "Requires authorized review"], ["Under investigation", counts.under_investigation ?? 0, "Closed-loop follow-up"], ["Expired unresolved", counts.expired ?? 0, "Not automatically resolved"]].map(([label, value, hint], i) => <article className="metric" key={String(label)}><span><Icon path={navigation[[7,1,5,4][i]][1]}/>{label}</span><strong>{summary && value != null ? String(value) : "\u2014"}</strong><small>{hint}</small></article>)}</section><div className="two-column"><section className="panel"><div className="panel-head"><div><h2>Crash history</h2><small>Published reports · Historical data</small></div><span className="badge amber">Archive</span></div><MapPanel showLocation={false} /></section><section className="panel"><div className="panel-head"><div><h2>Recent authorized activity</h2><small>{summary?.data_freshness ?? "Unavailable"}</small></div></div>{summary?.recent_activity?.length ? summary.recent_activity.map((item, index) => <div className="activity" key={index}><span className="dot blue"/><div><strong>{String(item.action_type ?? "Action")}</strong><small>{String(item.outcome ?? "Recorded")}</small></div></div>) : <Empty text="No activity data available" />}</section></div></> }
 function Queue({ hazards, client }: { hazards: import("./types").Hazard[]; client: ApiClient }) { return <section className="panel"><div className="panel-head"><div><h2>Verification queue</h2><small>Unverified observations remain ineligible for public advisories</small></div></div>{hazards.length ? hazards.map((hazard) => <div className="hazard-row" key={hazard.hazard_id}><div><strong>{hazard.hazard_type.replaceAll("_", " ")}</strong><small>{hazard.segment_id} · {hazard.direction} · {hazard.source_health}</small><p>{hazard.assurance.explanation}</p></div><div className="row-actions"><span className="badge amber">{hazard.lifecycle_status}</span><button onClick={() => void client.verify(hazard.hazard_id, "Authorized dashboard review")}>Verify</button></div></div>) : <Empty text="No pending observations returned" />}</section> }
 function Tasks({ tasks }: { tasks: import("./types").Task[] }) { return <section className="panel"><div className="panel-head"><div><h2>Maintenance tasks</h2><small>Task completion never resolves a hazard automatically</small></div></div>{tasks.length ? tasks.map((task) => <div className="hazard-row" key={task.task_id}><div><strong>{task.task_id} · {task.category}</strong><small>{task.road_segment_id} · {task.priority}</small></div><span className="badge blue-badge">{task.state}</span></div>) : <Empty text="No maintenance tasks returned" />}</section> }
 function Coverage({ summary }: { summary?: import("./types").Summary }) { return <section className="panel"><h2>Coverage intelligence</h2><p className="muted">Unknown coverage is not safe coverage. Road-length, source availability and monitored-time metrics remain separate.</p>{summary?.coverage?.length ? summary.coverage.map((item, index) => <div className="hazard-row" key={index}><div><strong>{String(item.source_id ?? "source")}</strong><small>{String(item.state ?? "unknown")}</small></div><span className="badge">{String(item.source_health ?? "unknown")}</span></div>) : <Empty text="Coverage data unavailable" />}</section> }

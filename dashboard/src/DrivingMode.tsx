@@ -1,3 +1,4 @@
+import "./driving.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -135,19 +136,6 @@ function pillElement(text: string, cssText: string): HTMLDivElement {
   return div;
 }
 
-function speakDemoAlert(text: string): boolean {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
-  try {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 1.0;
-    utterance.lang = "en-IN";
-    window.speechSynthesis.speak(utterance);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export function DrivingMode() {
   const mapRef = useRef<HTMLDivElement>(null);
@@ -155,17 +143,12 @@ export function DrivingMode() {
   const routeLayerRef = useRef<L.LayerGroup | null>(null);
   const pastLayerRef = useRef<L.LayerGroup | null>(null);
   const vehicleMarkerRef = useRef<L.Marker | null>(null);
-  const gpsLayerRef = useRef<L.LayerGroup | null>(null);
 
   const [corridorId, setCorridorId] = useState(CORRIDORS[0].id);
   const [progressMeters, setProgressMeters] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speedMultiplier, setSpeedMultiplier] = useState<1 | 2 | 4>(2);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [showPastOnMap, setShowPastOnMap] = useState(true);
-  const [gpsStatus, setGpsStatus] = useState("On-device GPS off · Simulated vehicle active");
-  const [locating, setLocating] = useState(false);
-  const lastSpokenRef = useRef<string | null>(null);
 
   const corridor = useMemo(
     () => CORRIDORS.find(item => item.id === corridorId) ?? CORRIDORS[0],
@@ -195,7 +178,6 @@ export function DrivingMode() {
     L.control.scale({ imperial: false }).addTo(map);
     routeLayerRef.current = L.layerGroup().addTo(map);
     pastLayerRef.current = L.layerGroup().addTo(map);
-    gpsLayerRef.current = L.layerGroup().addTo(map);
     leafletRef.current = map;
 
     const observer = typeof ResizeObserver !== "undefined"
@@ -213,7 +195,6 @@ export function DrivingMode() {
       routeLayerRef.current = null;
       pastLayerRef.current = null;
       vehicleMarkerRef.current = null;
-      gpsLayerRef.current = null;
     };
   }, []);
 
@@ -302,233 +283,45 @@ export function DrivingMode() {
     return () => window.clearInterval(id);
   }, [playing, speedMultiplier, corridor.lengthMeters]);
 
-  // Voice announcement strictly within 500 m alert window (and again at <= 150 m).
-  useEffect(() => {
-    if (!voiceEnabled || !inAlertWindow || !nextHazard) return;
-    const stage = nextHazard.remaining <= 150 ? "near" : "500m";
-    const key = `${corridor.id}-${nextHazard.id}-${stage}`;
-    if (key === lastSpokenRef.current) return;
-    const rounded = nextHazard.remaining >= 100
-      ? Math.round(nextHazard.remaining / 50) * 50
-      : nextHazard.remaining;
-    const spoken = speakDemoAlert(`Demo hazard ahead. ${nextHazard.title} in ${rounded} meters.`);
-    if (spoken) lastSpokenRef.current = key;
-  }, [corridor.id, inAlertWindow, nextHazard, voiceEnabled]);
-
   function selectCorridor(id: string) {
     setPlaying(false);
     setCorridorId(id);
     setProgressMeters(0);
-    lastSpokenRef.current = null;
   }
 
-  function locateMe() {
-    const map = leafletRef.current;
-    const layer = gpsLayerRef.current;
-    if (!map || !layer) return;
-    if (!navigator.geolocation) {
-      setGpsStatus("Browser geolocation unavailable.");
-      return;
-    }
-    setLocating(true);
-    setGpsStatus("Finding your location…");
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLocating(false);
-        layer.clearLayers();
-        const point: L.LatLngTuple = [coords.latitude, coords.longitude];
-        L.circle(point, { radius: Math.min(coords.accuracy, 250), color: "#1769e0", fillColor: "#1769e0", fillOpacity: 0.14, weight: 1 }).addTo(layer);
-        const icon = L.divIcon({
-          className: "",
-          iconSize: [18, 18],
-          iconAnchor: [9, 9],
-          html: '<div style="width:18px;height:18px;border-radius:50%;background:#0a7f5a;border:3px solid #fff;box-shadow:0 0 0 6px #0a7f5a33"></div>',
-        });
-        L.marker(point, { icon, title: "Your GPS location" }).addTo(layer);
-        map.setView(point, 14, { animate: false });
-        setGpsStatus(`My GPS · ±${Math.ceil(coords.accuracy)} m · Stays in this tab`);
-      },
-      error => {
-        setLocating(false);
-        setGpsStatus(error.code === 1 ? "Location permission denied." : "Could not get GPS fix.");
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
-    );
-  }
-
+  const position = interpolatePath(corridor.path, fraction);
+  const ahead = interpolatePath(corridor.path, fraction + 0.001);
+  const angle = Math.atan2((ahead[1] - position[1]) * Math.cos(position[0] * Math.PI / 180), ahead[0] - position[0]);
+  const heading = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][(Math.round(angle * 4 / Math.PI) + 8) % 8];
+  const destination = corridor.name.split("→").pop()?.trim();
   return (
-    <section className="panel" aria-label="Driving mode demo">
-      <div className="panel-head">
-        <div>
-          <h2>Driving mode (demo preview)</h2>
-          <small>Parked demo only · Voice alerts trigger strictly within the next {ALERT_WINDOW_METERS} m</small>
+    <section className="drive-view" aria-label="Driving mode demo">
+      <div className="drive-stage">
+        <div ref={mapRef} className="drive-canvas" />
+        <div className="drive-guidance">
+          <small>Road Sentinel · Simulated drive</small>
+          <strong>{complete ? "Destination reached" : inAlertWindow && nextHazard ? nextHazard.title : `Head ${heading}`}</strong>
+          <span>{inAlertWindow && nextHazard ? `${nextHazard.remaining} m ahead · Simulated hazard` : `Towards ${destination}`}</span>
         </div>
-        <span className="badge amber">Synthetic demo</span>
-      </div>
-
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-        <div className="district-switch" role="group" aria-label="Demo routes">
-          {CORRIDORS.map(item => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={item.id === corridor.id}
-              onClick={() => selectCorridor(item.id)}
-            >
-              {item.name}
-            </button>
-          ))}
-        </div>
-        <small role="status">{gpsStatus}</small>
-      </div>
-
-      <div style={{ position: "relative", borderRadius: 10, overflow: "hidden", border: "1px solid #d8e3eb", marginBottom: 12 }}>
-        <div ref={mapRef} style={{ height: "clamp(320px, 50dvh, 520px)", width: "100%" }} />
-        <button
-          type="button"
-          disabled={locating}
-          onClick={locateMe}
-          style={{
-            position: "absolute",
-            bottom: 30,
-            right: 12,
-            zIndex: 1001,
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            padding: "9px 14px",
-            border: 0,
-            borderRadius: 24,
-            background: "#fff",
-            color: "#0a7f5a",
-            fontWeight: 600,
-            boxShadow: "0 2px 8px #14233840",
-            cursor: locating ? "wait" : "pointer",
-          }}
-        >
-          {locating ? "Locating…" : "My location"}
-        </button>
-      </div>
-
-      <div
-        role="status"
-        aria-live="polite"
-        style={{
-          padding: 14,
-          borderRadius: 10,
-          marginBottom: 12,
-          border: inAlertWindow ? (nextHazard && nextHazard.remaining <= 150 ? "1px solid #e08e68" : "1px solid #f0c97a") : "1px solid #d8e3eb",
-          background: inAlertWindow ? (nextHazard && nextHazard.remaining <= 150 ? "#ffe7dc" : "#fff4dc") : "#f7fafc",
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 10,
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        <div>
-          {complete ? (
-            <>
-              <strong>Demo trip complete</strong>
-              <div style={{ fontSize: 13, color: "#526b7b" }}>All simulated stops reached. Real road conditions unknown.</div>
-            </>
-          ) : inAlertWindow && nextHazard ? (
-            <>
-              <strong style={{ color: nextHazard.remaining <= 150 ? "#9c3211" : "#8a4b00" }}>
-                Next hazard · {nextHazard.remaining} m ahead
-              </strong>
-              <div style={{ fontSize: 16, fontWeight: 700, marginTop: 2 }}>{nextHazard.title}</div>
-              <div style={{ fontSize: 12, color: "#5c4a2e" }}>{nextHazard.detail} · Within {ALERT_WINDOW_METERS} m alert zone</div>
-            </>
-          ) : (
-            <>
-              <strong>No hazard alert within next {ALERT_WINDOW_METERS} m</strong>
-              <div style={{ fontSize: 13, color: "#526b7b" }}>
-                {nextHazard
-                  ? `Next simulated hazard: ${nextHazard.title} in ${nextHazard.remaining} m (alert triggers at ${ALERT_WINDOW_METERS} m)`
-                  : "No further simulated hazards on this corridor."}
-              </div>
-            </>
-          )}
-        </div>
-        {inAlertWindow && nextHazard && (
-          <button
-            type="button"
-            className="ghost"
-            onClick={() => speakDemoAlert(`Demo hazard ahead. ${nextHazard.title} in ${nextHazard.remaining} meters.`)}
-          >
-            Speak alert
-          </button>
-        )}
-      </div>
-
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 10 }}>
-        <button
-          type="button"
-          className="primary"
-          onClick={() => {
-            if (complete) {
-              setProgressMeters(0);
-              lastSpokenRef.current = null;
-            }
-            setPlaying(p => !p);
-          }}
-        >
-          {playing ? "Pause drive" : complete ? "Replay drive" : progressMeters > 0 ? "Resume drive" : "Start drive"}
-        </button>
-        <button
-          type="button"
-          className="ghost"
-          onClick={() => {
-            setPlaying(false);
-            setProgressMeters(0);
-            lastSpokenRef.current = null;
-          }}
-        >
-          Reset
-        </button>
-        <button
-          type="button"
-          className="ghost"
-          aria-pressed={voiceEnabled}
-          onClick={() => {
-            setVoiceEnabled(v => {
-              const next = !v;
-              if (!next && "speechSynthesis" in window) window.speechSynthesis.cancel();
-              if (next) lastSpokenRef.current = null;
-              return next;
-            });
-          }}
-        >
-          {voiceEnabled ? "Voice alert: ON" : "Voice alert: MUTED"}
-        </button>
-        <button
-          type="button"
-          className="ghost"
-          aria-pressed={showPastOnMap}
-          onClick={() => setShowPastOnMap(v => !v)}
-        >
-          {showPastOnMap ? "Past hazards on map: ON" : "Past hazards on map: OFF"}
-        </button>
-        <div className="district-switch" role="group" aria-label="Playback speed" style={{ marginLeft: "auto" }}>
-          {([1, 2, 4] as const).map(mult => (
-            <button key={mult} type="button" aria-pressed={speedMultiplier === mult} onClick={() => setSpeedMultiplier(mult)}>
-              {mult}×
-            </button>
-          ))}
+        <div className="drive-tools">
+          <button onClick={() => leafletRef.current?.setView(position, 15)}>Centre vehicle</button>
         </div>
       </div>
-
-      <div style={{ marginBottom: 12 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#526b7b", marginBottom: 4 }}>
-          <span>{progressMeters} m traveled</span>
-          <span>{remainingTotal} m to destination</span>
+      <div className="drive-sheet">
+        <div className="drive-trip">
+          <div><strong>{remainingTotal >= 1000 ? `${(remainingTotal / 1000).toFixed(1)} km` : `${remainingTotal} m`}</strong><small>remaining to {destination}</small></div>
+          <label>Demo route <select value={corridorId} onChange={e => selectCorridor(e.target.value)}>{CORRIDORS.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         </div>
-        <div style={{ height: 8, borderRadius: 99, background: "#e5ecf2", overflow: "hidden" }}>
-          <div style={{ height: "100%", width: `${Math.min(100, fraction * 100)}%`, background: "#1559ce", transition: "width 0.25s linear" }} />
+        <progress aria-label="Route progress" value={progressMeters} max={corridor.lengthMeters}/>
+        <div className="drive-controls">
+          <button className="primary" onClick={() => { if (complete) setProgressMeters(0); setPlaying(!playing); }}>{playing ? "Pause drive" : complete ? "Replay drive" : progressMeters ? "Resume drive" : "Start drive"}</button>
         </div>
-      </div>
-
+        <details><summary>Trip settings and hazard history</summary>
+          <div className="drive-controls">
+            <button onClick={() => selectCorridor(corridorId)}>Reset trip</button>
+            <button aria-pressed={showPastOnMap} onClick={() => setShowPastOnMap(!showPastOnMap)}>Past hazards {showPastOnMap ? "on" : "off"}</button>
+            <label>Playback <select value={speedMultiplier} onChange={e => setSpeedMultiplier(Number(e.target.value) as 1 | 2 | 4)}>{[1,2,4].map(n => <option key={n} value={n}>{n}×</option>)}</select></label>
+          </div>
       <div style={{ display: "grid", gap: 6, marginBottom: 16 }}>
         <strong style={{ fontSize: 13 }}>Simulated hazards on this route</strong>
         {corridor.hazards.map(hazard => {
@@ -560,7 +353,7 @@ export function DrivingMode() {
       <div style={{ display: "grid", gap: 8, borderTop: "1px solid #e2eaf0", paddingTop: 14 }}>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
           <strong style={{ fontSize: 14 }}>Past hazards (demo log &amp; published archive)</strong>
-          <small>Not included in active 500 m voice alerts</small>
+          <small>Historical records only</small>
         </div>
         {PAST_DEMO_HAZARDS.map(item => (
           <div
@@ -619,6 +412,6 @@ export function DrivingMode() {
           </div>
         ))}
       </div>
-    </section>
+        </details></div></section>
   );
 }

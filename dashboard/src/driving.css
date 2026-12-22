@@ -1,0 +1,21 @@
+.drive-view { border:1px solid #c8d7de; border-radius:18px; overflow:hidden; background:#fff; color:#163444; }
+.drive-stage { position:relative; isolation:isolate; }
+.drive-canvas { height:clamp(380px,58dvh,690px); background:#dbe8ea; }
+.drive-guidance { position:absolute; z-index:500; top:14px; left:58px; right:14px; width:fit-content; max-width:calc(100% - 72px); display:grid; gap:3px; padding:12px 18px; border-radius:4px 16px 16px 4px; border-left:5px solid #57ded0; background:#143748; color:white; box-shadow:0 4px 18px #15364533; pointer-events:none; }
+.drive-guidance small { color:#a8e4de; }
+.drive-guidance strong { font-size:clamp(18px,2.3vw,28px); line-height:1.15; }
+.drive-guidance span { font-size:13px; }
+.drive-tools { position:absolute; z-index:501; right:12px; bottom:32px; display:grid; gap:6px; }
+.drive-view button,.drive-view select { min-height:44px; font:inherit; }
+.drive-tools button,.drive-controls button { border:1px solid #c8d7de; border-radius:12px; padding:0 14px; background:white; color:#163444; cursor:pointer; }
+.drive-tools button { box-shadow:0 2px 8px #15364522; }
+.drive-sheet { padding:clamp(12px,2vw,24px); display:grid; gap:12px; }
+.drive-trip { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+.drive-trip strong,.drive-trip small { display:block; }
+.drive-trip strong { font-size:24px; font-variant-numeric:tabular-nums; }
+.drive-controls { display:flex; flex-wrap:wrap; gap:7px; }
+.drive-controls .primary { background:#09635e; color:white; }
+.drive-sheet select { max-width:100%; color:inherit; border:1px solid #c8d7de; border-radius:8px; background:white; padding:0 8px; }
+.drive-sheet summary { cursor:pointer; font-weight:650; padding:12px 0; }
+.drive-sheet progress { width:100%; height:6px; accent-color:#097974; }
+@media(max-width:600px){.drive-canvas{height:clamp(330px,50dvh,500px)}.drive-guidance{padding:10px 12px}.drive-trip label,.drive-trip select{width:100%}.drive-tools{bottom:26px}}

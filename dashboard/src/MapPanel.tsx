@@ -60,7 +60,7 @@ function draw(features: Feature[], group: L.LayerGroup) {
   }
 }
 
-export function MapPanel() {
+export function MapPanel({ showLocation = true }: { showLocation?: boolean }) {
   const element = useRef<HTMLDivElement>(null);
   const focusSite = useRef<(site: Site) => void>();
   const showDistrict = useRef<(index: number) => void>();
@@ -364,7 +364,7 @@ export function MapPanel() {
         {history.districts.map((item,i) =>
           <button key={item.name} aria-pressed={i === index} onClick={() => showDistrict.current?.(i)}>{item.name}</button>)}
       </div>
-      <small role="status">{locationMessage || "One-time location · Stays in this tab"}</small>
+      <small role="status">{locationMessage || (showLocation ? "One-time location · Stays in this tab" : "")}</small>
     </div>
     <div className="map-notice">
       {isIndiaView ? <div role="status">
@@ -379,16 +379,14 @@ export function MapPanel() {
         <a href={history.districtSource} target="_blank" rel="noopener noreferrer">TN report · p. 13</a>
       </div> : <>
         <div role="status"><strong>Historical black spots · NH 45</strong>
-          <span>Approximate areas only. Current conditions unknown.</span>
+          <span>Approximate areas only · Click a purple pin on the map to inspect.</span>
         </div>
-        <div className="map-actions">{sites.map(site =>
-          <button key={site.code} onClick={()=>focusSite.current?.(site)}>{site.code} · {site.area}</button>)}</div>
       </>}
     </div>
     <div className="hazard-map-layout">
       <div style={{ flex: "999 1 270px", minWidth: 0, position: "relative", isolation: "isolate" }}>
         <div ref={element} className="map" />
-        <button type="button" disabled={locating || status !== "ready"} onClick={() => locate.current?.()}
+        {showLocation && <button type="button" disabled={locating || status !== "ready"} onClick={() => locate.current?.()}
           aria-busy={locating} style={{ position: "absolute", bottom: 34, right: 12, zIndex: 1001,
             display: "flex", alignItems: "center", gap: 8, minHeight: 44, padding: "10px 14px",
             border: 0, borderRadius: 24, background: "#fff", color: "#1255b8", fontWeight: 600,
@@ -398,7 +396,7 @@ export function MapPanel() {
             <path d="M12 1v3m0 16v3M1 12h3m16 0h3"/>
           </svg>
           {locating ? "Locating…" : position ? "Update my location" : "My location"}
-        </button>
+        </button>}
       </div>
       {selected && <section className="hazard-side-panel" aria-label="Hazard details" aria-live="polite">
         <button type="button" aria-label="Close hazard details" onClick={() => closeDetails.current?.()}>×</button>
@@ -409,9 +407,6 @@ export function MapPanel() {
         <p>Marker at the OpenStreetMap locality of {selected.area}. Exact crash coordinates unavailable.</p>
         <a href={history.siteSource} target="_blank" rel="noopener noreferrer">MoRTH · Appendix I · p. 14</a>
         <p><strong>Safety review priority:</strong> Check approach signage, lighting, lane markings, and camera coverage before enabling active warnings.</p>
-        <div className="map-actions">
-          <button onClick={() => closeDetails.current?.()}>Close</button>
-        </div>
       </section>}
     </div>
     {status === "loading" && <div role="status">Loading local roads…</div>}
