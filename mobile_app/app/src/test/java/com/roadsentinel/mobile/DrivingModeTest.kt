@@ -68,8 +68,8 @@ class DrivingModeTest {
         assertEquals(0f, x, 0.01f)
         assertEquals(0f, y, 0.01f)
         val obstacle = DemoObstacle(1, "Stopped truck", 240)
-        assertEquals("Demo hazard ahead. Stopped truck in 250 meters.", ChennaiMapProjection.nextHazardAnnouncement(obstacle, 240))
-        assertEquals("Demo hazard ahead. Stopped truck in 500 meters.", ChennaiMapProjection.nextHazardAnnouncement(obstacle, 500))
+        assertEquals("Caution. Stopped truck in 250 meters.", ChennaiMapProjection.nextHazardAnnouncement(obstacle, 240))
+        assertEquals("Caution. Stopped truck in 500 meters.", ChennaiMapProjection.nextHazardAnnouncement(obstacle, 500))
         assertNull(ChennaiMapProjection.nextHazardAnnouncement(obstacle, 501))
         assertNull(ChennaiMapProjection.nextHazardAnnouncement(obstacle, 0))
     }

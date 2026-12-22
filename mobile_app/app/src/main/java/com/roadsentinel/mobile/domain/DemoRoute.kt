@@ -68,7 +68,7 @@ object ChennaiMapProjection {
     fun nextHazardAnnouncement(obstacle: DemoObstacle, remainingMeters: Int): String? {
         if (remainingMeters <= 0 || remainingMeters > ALERT_WINDOW_METERS) return null
         val rounded = if (remainingMeters >= 100) ((remainingMeters + 25) / 50) * 50 else remainingMeters
-        return "Demo hazard ahead. ${obstacle.title} in $rounded meters."
+        return "Caution. ${obstacle.title} in $rounded meters."
     }
 }
 

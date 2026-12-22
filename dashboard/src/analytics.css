@@ -47,6 +47,31 @@
 .analytics-detail small { font-size: 13px; color: #475569; }
 .speed-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: #e2e8f0; margin-bottom: 14px; gap: 2px; }
 .speed-bar > div { height: 100%; transition: width .25s ease; }
+.analytics-stack { display: grid; gap: 20px; }
+.analytics-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.analytics-kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.analytics-kpi span { font-size: 12px; font-weight: 600; color: #475569; }
+.analytics-kpi strong { font-size: 26px; font-weight: 700; line-height: 1.15; }
+.analytics-two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+.analytics-card-fill { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; height: 100%; }
+.analytics-mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.cat-matrix-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.donut-layout { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.donut-svg { flex: none; }
+.speed-breakdown { flex: 1 1 200px; display: grid; gap: 10px; }
+.speed-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #334155; }
+.speed-row span { display: inline-flex; align-items: center; gap: 8px; }
+.cat-matrix { display: grid; gap: 8px; }
+.cat-row { width: 100%; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; cursor: pointer; text-align: left; font: inherit; transition: border-color .15s ease, background-color .15s ease; }
+.cat-row:hover { border-color: #0d9488; }
+.cat-row.selected { border-color: #0f766e; background: #ecfdf5; }
+.cat-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; color: #0f172a; }
+.cat-bar-track { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: #e2e8f0; gap: 2px; }
+.cat-bar-track > div { height: 100%; }
+@media (max-width: 960px) {
+  .analytics-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analytics-two-col { grid-template-columns: minmax(0, 1fr); }
+}
 .status-track > div {
   width: min(65%, 40px);
   border-radius: 5px 5px 0 0;

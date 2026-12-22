@@ -3,20 +3,22 @@
 .rural .panel-head,.rural .scenes { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 .rural .scenes button,.rural select { border:1px solid #ccd8e6; padding:8px; border-radius:7px; color:#234464; background:white; cursor:pointer; font:inherit }
 .rural .scenes button:hover,.rural button[aria-pressed=true] { color:white; background:#0f766e; border-color:#0f766e }
-.rural .sim-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:stretch }
-.rural .roadside-sign { min-height:100%; height:100%; padding:24px; text-align:center; justify-content:space-between }
-.rural .led-display { font-size:clamp(22px,2.6vw,44px); line-height:1.2; padding:16px 18px; margin:12px 0; min-height:124px; word-break:break-word }
-.rural .led-muted { font-size:clamp(15px,1.5vw,20px); color:#94a3b8; letter-spacing:.08em; text-shadow:none; font-weight:700 }
-.rural .sim-reasons { color:#e2e8f0; font-size:13px; margin:6px 0 12px }
+.rural .sim-grid { display:grid; grid-template-columns:minmax(270px,0.75fr) 1.25fr; gap:14px; align-items:stretch }
+.rural .roadside-sign { min-height:0; height:100%; padding:16px; text-align:center; justify-content:space-between; box-shadow:inset 0 0 0 3px #0d151d }
+.rural .led-display { font-size:clamp(20px,2.2vw,34px); line-height:1.15; padding:10px 14px; margin:8px 0; min-height:74px; word-break:break-word }
+.rural .led-muted { font-size:clamp(13px,1.2vw,16px); color:#94a3b8; letter-spacing:.08em; text-shadow:none; font-weight:700 }
+.rural .sim-reasons { color:#e2e8f0; font-size:12px; margin:4px 0 8px }
 .rural .night .led-display { color:#d39127; text-shadow:none }
-.rural .control-panel { height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:24px }
-.rural .control-panel h2 { margin-bottom:10px }
-.rural .inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 18px }
+.rural .control-panel { height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:16px 18px }
+.rural .control-panel h2 { margin-bottom:6px; font-size:17px }
+.rural .inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 14px }
+.rural .control-panel label { margin:4px 0; font-size:12px }
+.rural .control-panel select { padding:6px 8px; margin-top:4px }
 .rural .inputs label.full-span { grid-column:1 / -1 }
 .rural .control-row input { min-width:0; width:100% }
-.rural .control-row output { white-space:nowrap; text-transform:none; min-width:54px }
-.rural .control-checks { display:flex; gap:18px; align-items:center; padding-top:12px; margin-top:8px; border-top:1px solid #e2e8f0 }
-.rural .control-checks label { display:inline-flex; align-items:center; gap:8px; margin:0; cursor:pointer; font-weight:500 }
+.rural .control-row output { white-space:nowrap; text-transform:none; min-width:50px; font-size:12px }
+.rural .control-checks { display:flex; gap:16px; align-items:center; padding-top:8px; margin-top:6px; border-top:1px solid #e2e8f0 }
+.rural .control-checks label { display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; font-weight:500 }
 .rural .stations { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:12px }
 .rural article { padding:16px; background:#f3f7fc; border-radius:10px }
 .rural .pair { display:flex; justify-content:space-between; margin-top:14px }
@@ -24,7 +26,8 @@
 .rural meter::-webkit-meter-optimum-value { background:#0d9488 }
 .rural small { color:#4f657c }
 .rural .roadside-sign small,.rural .sim-label { color:#c7d4e2 }
-.corridor-visual { margin-top: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; }
+.corridor-visual { margin-top: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 14px; }
 .corridor-svg { width: 100%; height: auto; display: block; }
+.corridor-telemetry { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 18px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #334155; }
 @media(max-width:1080px){.rural .sim-grid {grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.rural .inputs {grid-template-columns:1fr}}

@@ -226,3 +226,15 @@ nav .nav-active { box-shadow: inset 3px 0 #0f766e; }
   .app-shell header { align-items:center; flex-wrap:wrap; }
   .app-shell .header-status { display:flex; flex-wrap:wrap; }
 }
+/* Crisp, reduced corner rounding across sections, cards, and controls */
+.app-shell .panel, .metric, .analytics-kpi, .analytics-detail, .status-column,
+.history-kpi, .report-card, .roadside-sign, .control-panel, .led-display,
+.drive-view, .map, .map-legend, .preview, .review-controls, .empty,
+.error-banner, .urgent-banner, .corridor-visual, .rural article {
+  border-radius: 6px;
+}
+.app-shell button, .app-shell input, .app-shell select, .badge, .environment,
+.cat-row, .drive-tools button, .drive-controls button, .drive-sheet select,
+.rural .scenes button, .rural select, .review-controls [role=status] {
+  border-radius: 4px;
+}

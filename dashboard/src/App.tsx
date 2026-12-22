@@ -120,7 +120,7 @@ export default function App() {
         void summary.refetch(); void queue.refetch(); void speedAnalytics.refetch(); void tasks.refetch(); void audit.refetch();
       }}>Retry</button></div>}
       {tab === "Overview" && <Overview summary={summary.data} />}
-      {tab === "Verification queue" && <Queue hazards={queue.data ?? []} client={client} />}
+      {tab === "Verification queue" && <Queue hazards={queue.data ?? []} client={client} onRefresh={() => { void queue.refetch(); void summary.refetch(); void tasks.refetch(); }} />}
       {tab === "Driving mode" && <DrivingMode />}
       {tab === "Hazard detection demo" && <VideoDemo client={client} />}
       {tab === "Maintenance" && <Tasks tasks={tasks.data ?? []} />}
@@ -250,29 +250,114 @@ function Overview({ summary }: { summary?: import("./types").Summary }) {
     </section>
   </>;
 }
-function Queue({ hazards, client }: { hazards: import("./types").Hazard[]; client: ApiClient }) {
+function Queue({ hazards, client, onRefresh }: { hazards: import("./types").Hazard[]; client: ApiClient; onRefresh: () => void }) {
   const [query, setQuery] = useState("");
   const [severityFilter, setSeverityFilter] = useState("all");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string>("");
+
   const filtered = hazards.filter(h => {
     if (severityFilter !== "all" && h.severity !== severityFilter) return false;
     if (!query.trim()) return true;
     const q = query.toLowerCase();
-    return h.segment_id.toLowerCase().includes(q) || h.hazard_type.toLowerCase().includes(q) || h.direction.toLowerCase().includes(q);
+    return h.segment_id.toLowerCase().includes(q) || h.evidence_summary.toLowerCase().includes(q) || h.direction.toLowerCase().includes(q);
   });
+
+  async function handleVerify(hazardId: string) {
+    setBusyId(hazardId);
+    setFeedback("");
+    try {
+      await client.verify(hazardId, "Authorized dashboard review");
+      setFeedback(`Verified ${hazardId} and updated publication eligibility.`);
+      if (selectedId === hazardId) setSelectedId(null);
+      onRefresh();
+    } catch (e) {
+      setFeedback(e instanceof Error ? e.message : "Verification failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDispatch(hazardId: string, segmentId: string) {
+    setBusyId(hazardId);
+    setFeedback("");
+    try {
+      await client.createTask(hazardId, segmentId);
+      setFeedback(`Dispatched field inspection task for ${segmentId.replaceAll("-", " ")}.`);
+      onRefresh();
+    } catch (e) {
+      setFeedback(e instanceof Error ? e.message : "Dispatch failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return <section className="panel">
     <div className="panel-head">
-      <div><h2>Verification queue</h2><small>Unverified observations remain ineligible for public advisories</small></div>
+      <div><h2>Verification queue</h2><small>Select any pending detection to inspect camera evidence, confidence, and safety checks before publishing</small></div>
       <span className="badge amber">{filtered.length} awaiting review</span>
     </div>
     <div className="filter-bar">
-      <input type="search" placeholder="Search corridor, hazard type, or direction…" value={query} onChange={e => setQuery(e.target.value)} aria-label="Search verification queue"/>
+      <input type="search" placeholder="Search corridor, evidence summary, or direction…" value={query} onChange={e => setQuery(e.target.value)} aria-label="Search verification queue"/>
       <select value={severityFilter} onChange={e => setSeverityFilter(e.target.value)} aria-label="Filter by severity">
         <option value="all">All severities</option>
         <option value="high">High severity</option>
         <option value="medium">Medium severity</option>
       </select>
     </div>
-    {filtered.length ? filtered.map((hazard) => <div className="hazard-row" key={hazard.hazard_id}><div><strong>{hazard.hazard_type.replaceAll("_", " ")}</strong><small>{hazard.segment_id} · {hazard.direction} · {hazard.source_health}</small><p>{hazard.assurance.explanation}</p></div><div className="row-actions"><span className="badge amber">Awaiting verification</span><button onClick={() => void client.verify(hazard.hazard_id, "Authorized dashboard review")}>Verify</button></div></div>) : <Empty text="No pending observations match your filter" />}
+    {feedback && <div className="analytics-detail" role="status" style={{ marginBottom: 12 }}><strong>{feedback}</strong></div>}
+    {filtered.length ? filtered.map((hazard) => {
+      const isSelected = selectedId === hazard.hazard_id;
+      const confPct = Math.round(hazard.detection_confidence * 100);
+      const segmentName = hazard.segment_id.replaceAll("-", " ");
+      const observedTime = new Date(hazard.observed_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const expiresTime = new Date(hazard.expires_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      return <div key={hazard.hazard_id} style={{ borderTop: "1px solid #e2e8f0" }}>
+        <div
+          className="hazard-row"
+          style={{ borderTop: 0, cursor: "pointer", background: isSelected ? "#f0fdfa" : undefined, paddingInline: 8, borderRadius: 4 }}
+          onClick={() => setSelectedId(isSelected ? null : hazard.hazard_id)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedId(isSelected ? null : hazard.hazard_id); } }}
+        >
+          <div>
+            <strong>{segmentName} · {hazard.direction.replace(/^\w/, c => c.toUpperCase())}</strong>
+            <small>{hazard.hazard_id} · {confPct}% AI confidence · Camera {hazard.source_health} · Observed {observedTime}</small>
+            <p>{hazard.evidence_summary}</p>
+          </div>
+          <div className="row-actions" onClick={e => e.stopPropagation()}>
+            <span className={`badge ${hazard.severity === "high" ? "red-badge" : "amber"}`}>{hazard.severity}</span>
+            <button type="button" className="ghost" onClick={() => setSelectedId(isSelected ? null : hazard.hazard_id)}>
+              {isSelected ? "Hide details" : "Details"}
+            </button>
+            <button type="button" disabled={busyId === hazard.hazard_id} onClick={() => void handleVerify(hazard.hazard_id)}>
+              {busyId === hazard.hazard_id ? "Verifying…" : "Verify"}
+            </button>
+          </div>
+        </div>
+        {isSelected && (
+          <div style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 6, padding: 16, margin: "0 8px 16px", display: "grid", gap: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+              <strong style={{ color: "#0f172a", fontSize: 14 }}>Inspection Details · {hazard.event_id}</strong>
+              <span className="badge blue-badge">Zone: {hazard.road_zone} · Coverage: {hazard.coverage_status}</span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, fontSize: 13 }}>
+              <div><strong>Detection Confidence:</strong> {confPct}%</div>
+              <div><strong>Camera Source:</strong> {hazard.source_id} ({hazard.source_health})</div>
+              <div><strong>Safety Engine:</strong> {hazard.assurance.decision_status} ({hazard.assurance.reason_codes.join(", ")})</div>
+              <div><strong>Window:</strong> {observedTime} → {expiresTime}</div>
+            </div>
+            <p style={{ margin: 0, fontSize: 13, color: "#334155" }}><strong>Evidence:</strong> {hazard.evidence_summary}</p>
+            <div className="row-actions">
+              <button type="button" disabled={busyId === hazard.hazard_id} onClick={() => void handleVerify(hazard.hazard_id)}>Verify &amp; Approve for Signboard</button>
+              <button type="button" className="ghost" disabled={busyId === hazard.hazard_id} onClick={() => void handleDispatch(hazard.hazard_id, hazard.segment_id)}>Dispatch Field Inspection</button>
+            </div>
+          </div>
+        )}
+      </div>;
+    }) : <Empty text="No pending observations match your filter" />}
   </section>;
 }
 const taskLabels: Record<string, string> = {
@@ -323,64 +408,247 @@ const STATUS_META: Record<string, { color: string; description: string }> = {
 
 function Analytics({ summary, speed }: { summary?: import("./types").Summary; speed?: import("./types").SpeedAnalytics }) {
   const [selectedStatus, setSelectedStatus] = useState<string>("active");
+  const [viewMode, setViewMode] = useState<"count" | "percent">("count");
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const counts = Object.entries(summary?.counts ?? {});
+  const countMap = summary?.counts ?? {};
   const totalHazards = counts.reduce((sum, [, v]) => sum + v, 0);
   const peak = Math.max(0, ...counts.map(([, value]) => value));
   const selectedEntry = counts.find(([k]) => k === selectedStatus) ?? counts[0];
+
+  const verifiedPool = (countMap.verified ?? 0) + (countMap.active ?? 0) + (countMap.under_investigation ?? 0) + (countMap.resolved ?? 0);
+  const assuranceRate = totalHazards ? Math.round(verifiedPool / totalHazards * 100) : 0;
+  const resolvablePool = (countMap.resolved ?? 0) + (countMap.expired ?? 0) + (countMap.active ?? 0) + (countMap.under_investigation ?? 0);
+  const resolutionRate = resolvablePool ? Math.round((countMap.resolved ?? 0) / resolvablePool * 100) : 0;
+  const coverageList = summary?.coverage ?? [];
+  const healthyCams = coverageList.filter(c => String(c.source_health) === "healthy").length;
+  const coverageHealthRate = coverageList.length ? Math.round(healthyCams / coverageList.length * 100) : 0;
+
   const withinPct = speed && speed.total_measurements ? Math.round(speed.within_limit / speed.total_measurements * 100) : 0;
   const abovePct = speed && speed.total_measurements ? Math.round(speed.above_limit / speed.total_measurements * 100) : 0;
   const uncertainPct = speed && speed.total_measurements ? Math.max(0, 100 - withinPct - abovePct) : 0;
 
-  return <section className="panel analytics">
-    <div className="panel-head">
-      <div>
-        <h2>Safety analytics</h2>
-        <p className="muted" style={{ margin: "4px 0 0" }}>Interactive breakdown of {totalHazards} synthetic &amp; live hazard records across lifecycle stages.</p>
+  // Donut chart geometry (radius 42, circumference ~ 263.89)
+  const r = 42;
+  const circ = 2 * Math.PI * r;
+  const withinLen = (withinPct / 100) * circ;
+  const aboveLen = (abovePct / 100) * circ;
+  const uncertainLen = (uncertainPct / 100) * circ;
+
+  // Category & severity matrix from Tamil Nadu hazards
+  const categoryStats = Array.from(new Set(TAMIL_NADU_HAZARDS.map(h => h.category))).map(cat => {
+    const items = TAMIL_NADU_HAZARDS.filter(h => h.category === cat);
+    const high = items.filter(h => h.severity === "High").length;
+    const medium = items.filter(h => h.severity === "Medium").length;
+    return { category: cat, total: items.length, high, medium, items };
+  }).sort((a, b) => b.total - a.total);
+  const maxCat = Math.max(1, ...categoryStats.map(c => c.total));
+
+  return <div className="analytics-stack">
+    <section className="panel analytics">
+      <div className="panel-head">
+        <div>
+          <h2>Safety &amp; Operations Analytics</h2>
+          <p className="muted" style={{ margin: "4px 0 0" }}>Multi-stage lifecycle telemetry, speed compliance, camera health, and regional risk breakdown.</p>
+        </div>
+        <div className="row-actions">
+          <button type="button" className={viewMode === "count" ? "primary" : "ghost"} onClick={() => setViewMode("count")}>Counts</button>
+          <button type="button" className={viewMode === "percent" ? "primary" : "ghost"} onClick={() => setViewMode("percent")}>Share %</button>
+        </div>
       </div>
-      <span className="badge green-badge">{totalHazards} total records</span>
-    </div>
-    {counts.length ? <>
-      <div className="status-chart" role="list" aria-label="Hazards by status">
-        {counts.map(([key, value]) => {
-          const meta = STATUS_META[key] ?? { color: "#0d9488", description: "Lifecycle status." };
-          const pct = totalHazards ? Math.round(value / totalHazards * 100) : 0;
-          const isSelected = selectedEntry?.[0] === key;
-          return <button type="button" className={`status-column status-btn${isSelected ? " selected" : ""}`} role="listitem" key={key} onClick={() => setSelectedStatus(key)}>
-            {peak > 0 && <div className="status-track" aria-hidden="true">
-              <div style={{ height: `${value / peak * 100}%`, background: meta.color }} />
-            </div>}
-            <strong>{value}</strong>
-            <span>{key.replaceAll("_", " ")}</span>
-            <small>{pct}%</small>
-          </button>;
-        })}
+      <div className="analytics-kpis">
+        <div className="analytics-kpi">
+          <span>Verification Assurance</span>
+          <strong style={{ color: "#0f766e" }}>{assuranceRate}%</strong>
+          <small>{verifiedPool} of {totalHazards} records verified</small>
+        </div>
+        <div className="analytics-kpi">
+          <span>Closed-Loop Resolution</span>
+          <strong style={{ color: "#047857" }}>{resolutionRate}%</strong>
+          <small>{countMap.resolved ?? 0} resolved · {countMap.expired ?? 0} expired</small>
+        </div>
+        <div className="analytics-kpi">
+          <span>Camera Coverage Health</span>
+          <strong style={{ color: "#0284c7" }}>{coverageHealthRate}%</strong>
+          <small>{healthyCams} of {coverageList.length} sources healthy</small>
+        </div>
+        <div className="analytics-kpi">
+          <span>Speed Limit Compliance</span>
+          <strong style={{ color: "#334155" }}>{withinPct}%</strong>
+          <small>{speed ? `${speed.within_limit} / ${speed.total_measurements} within limit` : "No speed data"}</small>
+        </div>
       </div>
-      {selectedEntry && (
-        <div className="analytics-detail" role="status">
-          <span className="legend-dot" style={{ background: (STATUS_META[selectedEntry[0]] ?? { color: "#0d9488" }).color }} />
-          <div>
-            <strong>{selectedEntry[0].replaceAll("_", " ").replace(/^\w/, c => c.toUpperCase())}: {selectedEntry[1]} {selectedEntry[1] === 1 ? "record" : "records"}</strong>
-            <small>{(STATUS_META[selectedEntry[0]] ?? { description: "" }).description}</small>
+      {counts.length ? <>
+        <div className="status-chart" role="list" aria-label="Hazards by status">
+          {counts.map(([key, value]) => {
+            const meta = STATUS_META[key] ?? { color: "#0d9488", description: "Lifecycle status." };
+            const pct = totalHazards ? Math.round(value / totalHazards * 100) : 0;
+            const isSelected = selectedEntry?.[0] === key;
+            return <button type="button" className={`status-column status-btn${isSelected ? " selected" : ""}`} role="listitem" key={key} onClick={() => setSelectedStatus(key)}>
+              {peak > 0 && <div className="status-track" aria-hidden="true">
+                <div style={{ height: `${value / peak * 100}%`, background: meta.color }} />
+              </div>}
+              <strong>{viewMode === "count" ? value : `${pct}%`}</strong>
+              <span>{key.replaceAll("_", " ")}</span>
+              <small>{viewMode === "count" ? `${pct}%` : `${value} rec`}</small>
+            </button>;
+          })}
+        </div>
+        {selectedEntry && (
+          <div className="analytics-detail" role="status">
+            <span className="legend-dot" style={{ background: (STATUS_META[selectedEntry[0]] ?? { color: "#0d9488" }).color }} />
+            <div>
+              <strong>{selectedEntry[0].replaceAll("_", " ").replace(/^\w/, c => c.toUpperCase())}: {selectedEntry[1]} {selectedEntry[1] === 1 ? "record" : "records"} ({totalHazards ? Math.round(selectedEntry[1] / totalHazards * 100) : 0}%)</strong>
+              <small>{(STATUS_META[selectedEntry[0]] ?? { description: "" }).description}</small>
+            </div>
+          </div>
+        )}
+      </> : <Empty text="Hazard counts unavailable" />}
+    </section>
+
+    <div className="analytics-two-col">
+      <section className="panel analytics analytics-card-fill">
+        <div>
+          <div className="panel-head">
+            <div>
+              <h2>Anonymous Speed Compliance</h2>
+              <small>{speed ? `${speed.total_measurements} aggregated observations · No vehicle IDs` : "Unavailable"}</small>
+            </div>
+            <span className="badge blue-badge">Synthetic aggregate</span>
+          </div>
+          {speed ? <div className="donut-layout">
+            <svg viewBox="0 0 110 110" width="156" height="156" className="donut-svg" aria-label="Speed compliance donut chart">
+              <circle cx="55" cy="55" r={r} fill="none" stroke="#e2e8f0" strokeWidth="14" />
+              <circle cx="55" cy="55" r={r} fill="none" stroke="#10b981" strokeWidth="14"
+                strokeDasharray={`${withinLen} ${circ}`} transform="rotate(-90 55 55)" />
+              <circle cx="55" cy="55" r={r} fill="none" stroke="#dc2626" strokeWidth="14"
+                strokeDasharray={`${aboveLen} ${circ}`} strokeDashoffset={-withinLen} transform="rotate(-90 55 55)" />
+              <circle cx="55" cy="55" r={r} fill="none" stroke="#f59e0b" strokeWidth="14"
+                strokeDasharray={`${uncertainLen} ${circ}`} strokeDashoffset={-(withinLen + aboveLen)} transform="rotate(-90 55 55)" />
+              <text x="55" y="52" textAnchor="middle" fill="#0f172a" fontSize="18" fontWeight="700">{withinPct}%</text>
+              <text x="55" y="66" textAnchor="middle" fill="#64748b" fontSize="9" fontWeight="600">COMPLIANT</text>
+            </svg>
+            <div className="speed-breakdown">
+              <div className="speed-row">
+                <span><i className="legend-dot" style={{ background: "#10b981" }} /> Within verified limit</span>
+                <strong style={{ whiteSpace: "nowrap" }}>{speed.within_limit} ({withinPct}%)</strong>
+              </div>
+              <div className="speed-row">
+                <span><i className="legend-dot" style={{ background: "#dc2626" }} /> Above verified limit</span>
+                <strong style={{ whiteSpace: "nowrap" }}>{speed.above_limit} ({abovePct}%)</strong>
+              </div>
+              <div className="speed-row">
+                <span><i className="legend-dot" style={{ background: "#f59e0b" }} /> Near threshold / uncertain</span>
+                <strong style={{ whiteSpace: "nowrap" }}>{speed.uncertain} ({uncertainPct}%)</strong>
+              </div>
+              <div className="speed-bar" style={{ marginTop: 8, marginBottom: 0 }}>
+                <div style={{ width: `${withinPct}%`, background: "#10b981" }} />
+                <div style={{ width: `${abovePct}%`, background: "#dc2626" }} />
+                <div style={{ width: `${uncertainPct}%`, background: "#f59e0b" }} />
+              </div>
+            </div>
+          </div> : <Empty text="Speed aggregate data unavailable" />}
+        </div>
+        <div className="analytics-mini-grid">
+          <div className="analytics-kpi">
+            <span>Monitored Sources</span>
+            <strong style={{ color: "#047857", fontSize: 20 }}>{coverageList.filter(c => String(c.state) === "monitored").length}</strong>
+          </div>
+          <div className="analytics-kpi">
+            <span>Limited / Degraded</span>
+            <strong style={{ color: "#b45309", fontSize: 20 }}>{coverageList.filter(c => String(c.state) === "limited_coverage").length}</strong>
+          </div>
+          <div className="analytics-kpi">
+            <span>Unknown Coverage</span>
+            <strong style={{ color: "#475569", fontSize: 20 }}>{coverageList.filter(c => String(c.state) === "unknown_coverage").length}</strong>
           </div>
         </div>
-      )}
-    </> : <Empty text="Hazard counts unavailable" />}
-    <h3>Anonymous speed aggregates</h3>
-    {speed ? <>
-      <div className="speed-bar" aria-label="Speed distribution bar">
-        <div style={{ width: `${withinPct}%`, background: "#10b981" }} title={`Within limit: ${speed.within_limit} (${withinPct}%)`} />
-        <div style={{ width: `${abovePct}%`, background: "#dc2626" }} title={`Above limit: ${speed.above_limit} (${abovePct}%)`} />
-        <div style={{ width: `${uncertainPct}%`, background: "#f59e0b" }} title={`Uncertain: ${speed.uncertain} (${uncertainPct}%)`} />
+      </section>
+
+      <section className="panel analytics analytics-card-fill">
+        <div>
+          <div className="panel-head">
+            <div>
+              <h2>Hazard Category &amp; Severity Matrix</h2>
+              <small>Click a category to inspect affected Tamil Nadu corridors</small>
+            </div>
+            {selectedCategory !== "All" && <button type="button" className="ghost" onClick={() => setSelectedCategory("All")}>Clear filter</button>}
+          </div>
+          <div className="cat-matrix cat-matrix-grid">
+            {categoryStats.map(cat => (
+              <button type="button" key={cat.category} className={`cat-row${selectedCategory === cat.category ? " selected" : ""}`} onClick={() => setSelectedCategory(c => c === cat.category ? "All" : cat.category)}>
+                <div className="cat-label">
+                  <span>{cat.category}</span>
+                  <strong>{cat.total}</strong>
+                </div>
+                <div className="cat-bar-track">
+                  {cat.high > 0 && <div style={{ width: `${cat.high / maxCat * 100}%`, background: "#dc2626" }} title={`${cat.high} High severity`} />}
+                  {cat.medium > 0 && <div style={{ width: `${cat.medium / maxCat * 100}%`, background: "#f59e0b" }} title={`${cat.medium} Medium severity`} />}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+        {selectedCategory !== "All" ? (
+          <div className="analytics-detail" style={{ marginTop: 12 }}>
+            <div>
+              <strong>{selectedCategory} corridors:</strong>
+              <small>{TAMIL_NADU_HAZARDS.filter(h => h.category === selectedCategory).map(h => `${h.code} (${h.district})`).join(" · ")}</small>
+            </div>
+          </div>
+        ) : (
+          <div className="analytics-detail" style={{ marginTop: 12 }}>
+            <div>
+              <strong>All {TAMIL_NADU_HAZARDS.length} Tamil Nadu corridor hazards</strong>
+              <small>{TAMIL_NADU_HAZARDS.filter(h => h.severity === "High").length} high severity (red) · {TAMIL_NADU_HAZARDS.filter(h => h.severity === "Medium").length} medium severity (amber)</small>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+
+    <section className="panel">
+      <div className="panel-head">
+        <div>
+          <h2>District Historical Severity &amp; Corridor Risk Index</h2>
+          <small>Published {history.districtPeriod} crash totals combined with fatality severity rate per 100 crashes</small>
+        </div>
+        <a className="badge blue-badge" href={history.districtSource} target="_blank" rel="noopener noreferrer">TNSTA Report · p. 13</a>
       </div>
-      <div className="speed-summary">
-        <div><strong>{speed.total_measurements}</strong>Total measurements</div>
-        <div><strong style={{ color: "#047857" }}>{speed.within_limit}</strong>Within limit ({withinPct}%)</div>
-        <div><strong style={{ color: "#b91c1c" }}>{speed.above_limit}</strong>Above limit ({abovePct}%)</div>
-        <div><strong style={{ color: "#b45309" }}>{speed.uncertain}</strong>Uncertain ({uncertainPct}%)</div>
-        <small>{speed.data_freshness} · synthetic</small>
+      <div className="history-table-wrap">
+        <table className="history-table">
+          <thead>
+            <tr>
+              <th>District</th>
+              <th>Crashes</th>
+              <th>Fatalities</th>
+              <th>Fatalities / 100 Crashes</th>
+              <th>Relative Severity</th>
+            </tr>
+          </thead>
+          <tbody>
+            {history.districts.map(d => {
+              const rate = d.crashes ? ((d.deaths / d.crashes) * 100).toFixed(1) : "0.0";
+              const barPct = Math.min(100, Math.round((d.deaths / d.crashes) * 100 * 3.5));
+              return (
+                <tr key={d.name}>
+                  <td><strong>{d.name}</strong></td>
+                  <td>{d.crashes.toLocaleString("en-IN")}</td>
+                  <td>{d.deaths.toLocaleString("en-IN")}</td>
+                  <td><strong>{rate}%</strong></td>
+                  <td style={{ minWidth: 140 }}>
+                    <div className="speed-bar" style={{ margin: 0, height: 10 }}>
+                      <div style={{ width: `${barPct}%`, background: Number(rate) > 22 ? "#dc2626" : "#0d9488" }} />
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
-    </> : <Empty text="Speed aggregate data unavailable" />}
-  </section>;
+    </section>
+  </div>;
 }
 function AuditPanel({ items }: { items: import("./types").Audit[] }) {
   const [query, setQuery] = useState("");

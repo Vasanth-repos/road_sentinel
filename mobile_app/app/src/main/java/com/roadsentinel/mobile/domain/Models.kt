@@ -28,7 +28,7 @@ data class RelevanceDecision(val relevant: Boolean, val reasonCode: String, val 
 
 data class AppState(
     val onboarded: Boolean = false,
-    val drivingMode: Boolean = false,
+    val drivingMode: Boolean = true,
     val simulationMode: Boolean = true,
     val connection: String = "Local simulation",
     val coverage: Coverage = Coverage(CoverageState.UNKNOWN, 0),

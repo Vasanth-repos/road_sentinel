@@ -185,12 +185,11 @@ internal fun RoutePreview(state: AppState, modifier: Modifier) {
     val nextDistance = if (nextObstacle != null) maxOf(0, nextObstacle.meters - progress) else 0
     val inAlertWindow = nextObstacle != null && nextDistance in 1..ChennaiMapProjection.ALERT_WINDOW_METERS
 
-    // Speak each upcoming hazard only once it is within 500 m (and again inside 150 m).
-    LaunchedEffect(activeRoute?.startName, activeRoute?.name, nextObstacle?.number, inAlertWindow, nextDistance <= 150, voiceEnabled, eligible, showDemo) {
+    // Speak each upcoming hazard strictly once when it enters the 500 m window.
+    LaunchedEffect(activeRoute?.startName, activeRoute?.name, nextObstacle?.number, inAlertWindow, voiceEnabled, eligible, showDemo) {
         if (!eligible || !showDemo || !voiceEnabled || !inAlertWindow || nextObstacle == null) return@LaunchedEffect
         val r = activeRoute ?: return@LaunchedEffect
-        val stage = if (nextDistance <= 150) "near" else "500m"
-        val key = "${r.startName}-${r.name}-${nextObstacle.number}-$stage"
+        val key = "${r.startName}-${r.name}-${nextObstacle.number}"
         if (key != lastAlertKey) {
             val message = ChennaiMapProjection.nextHazardAnnouncement(nextObstacle, nextDistance)
             if (message != null && voiceEngine.speakVerified(message)) {

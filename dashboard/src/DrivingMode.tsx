@@ -2,7 +2,6 @@ import "./driving.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import history from "./history/accident-history.json";
 import { TAMIL_NADU_HAZARDS } from "./tamilNaduHazards";
 
 type PastDemoHazard = {
@@ -408,7 +407,7 @@ export function DrivingMode() {
 
       <div style={{ display: "grid", gap: 8, borderTop: "1px solid #e2eaf0", paddingTop: 14 }}>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-          <strong style={{ fontSize: 14 }}>Past hazards (demo log &amp; published archive)</strong>
+          <strong style={{ fontSize: 14 }}>Past hazards (demo log)</strong>
           <small>Historical records only</small>
         </div>
         {PAST_DEMO_HAZARDS.map(item => (
@@ -441,30 +440,6 @@ export function DrivingMode() {
             </div>
             <div style={{ color: "#526b7b", fontSize: 12 }}>{item.corridor} · {item.recordedAt} · Simulated past log</div>
             <div style={{ color: "#365268", fontSize: 12 }}>{item.note}</div>
-          </div>
-        ))}
-        {history.sites.map(site => (
-          <div
-            key={site.code}
-            style={{
-              padding: "10px 12px",
-              borderRadius: 8,
-              border: "1px solid #dfd7f2",
-              background: "#f7f4fc",
-              fontSize: 13,
-              display: "grid",
-              gap: 3,
-            }}
-          >
-            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 6 }}>
-              <strong>{site.code} · {site.name}</strong>
-              <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 99, background: "#573b91", color: "#fff" }}>
-                Published · 2014
-              </span>
-            </div>
-            <div style={{ color: "#526b7b", fontSize: 12 }}>
-              Approximate area: {site.area} · {site.deaths} fatalities reported ({history.sitePeriod})
-            </div>
           </div>
         ))}
       </div>

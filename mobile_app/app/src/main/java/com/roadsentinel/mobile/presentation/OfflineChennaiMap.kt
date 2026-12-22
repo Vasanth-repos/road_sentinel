@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -150,6 +151,69 @@ private fun Canvas.drawUserLocation(location: DeviceLocation, dx: Float, dy: Flo
     drawCircle(cx, cy, 7f * density, paint)
 }
 
+data class MapHazardPin(
+    val code: String,
+    val title: String,
+    val corridor: String,
+    val severity: String,
+    val latitude: Double,
+    val longitude: Double,
+    val summary: String,
+)
+
+val DEFAULT_CHENNAI_HAZARD_PINS = listOf(
+    MapHazardPin("RS-CHN", "Stopped truck in active lane", "Anna Salai – Guindy · NH 48", "High", 13.0126, 80.2248, "Simulated stationary heavy vehicle occupying the left active lane past a bend."),
+    MapHazardPin("RS-TLR", "Roadworks lane taper", "Poonamallee High Rd · NH 48", "Medium", 13.0492, 80.0956, "Simulated utility roadwork narrowing two lanes to one during peak traffic."),
+    MapHazardPin("RS-CGL", "Unplanned roadside truck parking", "Singaperumal Koil · NH 45", "High", 12.7612, 80.0041, "Simulated heavy vehicles parked along highway shoulder encroaching on carriageway."),
+    MapHazardPin("RS-KPM", "Poor night visibility", "Walajabad Junction · SH 48", "Medium", 12.7966, 79.8214, "Simulated low-illumination stretch with glare near rural intersection."),
+    MapHazardPin("RS-OMR", "Breakdown bus ahead", "Tidel Park – Adyar · OMR", "High", 12.9896, 80.2484, "Simulated stationary passenger bus blocking outer carriageway near junction."),
+    MapHazardPin("RS-TBM", "Waterlogging & slow traffic", "Tambaram Bypass · NH 45", "Medium", 12.9249, 80.1180, "Simulated standing rainwater across outer lane reducing braking grip."),
+)
+
+private fun Canvas.drawHazardPins(
+    pins: List<MapHazardPin>,
+    selectedCode: String?,
+    dx: Float,
+    dy: Float,
+    scale: Float,
+    density: Float,
+) {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        textSize = 10.5f * density
+        isFakeBoldText = true
+        textAlign = Paint.Align.CENTER
+    }
+    for (pin in pins) {
+        val (mx, my) = ChennaiMapProjection.toMapCoords(pin.latitude, pin.longitude)
+        val cx = dx + mx * scale
+        val cy = dy + my * scale
+        if (cx < -60f || cy < -40f || cx > width + 60f || cy > height + 40f) continue
+        val isSelected = pin.code == selectedCode
+        val bg = if (pin.severity == "High") 0xffdc2626.toInt() else 0xffd97706.toInt()
+        val w = 58f * density
+        val h = 22f * density
+        val rect = RectF(cx - w / 2f, cy - h - 4f * density, cx + w / 2f, cy - 4f * density)
+        if (isSelected) {
+            paint.style = Paint.Style.FILL
+            paint.color = 0x440f766e
+            drawCircle(cx, cy, 18f * density, paint)
+        }
+        paint.style = Paint.Style.FILL
+        paint.color = bg
+        drawRoundRect(rect, 5f * density, 5f * density, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = (if (isSelected) 2.5f else 1.5f) * density
+        paint.color = android.graphics.Color.WHITE
+        drawRoundRect(rect, 5f * density, 5f * density, paint)
+        paint.style = Paint.Style.FILL
+        paint.color = bg
+        drawCircle(cx, cy, 4.5f * density, paint)
+        drawText(pin.code, cx, rect.centerY() + 3.5f * density, textPaint)
+    }
+}
+
 @Composable
 fun OfflineChennaiMap(
     modifier: Modifier = Modifier,
@@ -159,6 +223,8 @@ fun OfflineChennaiMap(
     showDemo: Boolean = false,
     userLocation: DeviceLocation? = null,
     recenterSignal: Int = 0,
+    pins: List<MapHazardPin> = emptyList(),
+    selectedPinCode: String? = null,
 ) {
     val context = LocalContext.current.applicationContext
     val data = produceState<Layers?>(null, context) {
@@ -176,6 +242,12 @@ fun OfflineChennaiMap(
     var center by remember { mutableStateOf(Offset.Zero) }
     var autoCentered by remember { mutableStateOf(false) }
     var lastRecenter by remember { mutableIntStateOf(recenterSignal) }
+    LaunchedEffect(selectedPinCode, pins) {
+        val target = pins.firstOrNull { it.code == selectedPinCode } ?: return@LaunchedEffect
+        val (mx, my) = ChennaiMapProjection.toMapCoords(target.latitude, target.longitude)
+        center = Offset(mx.coerceIn(-14000f, 7000f), my.coerceIn(-14000f, 18500f))
+        zoom = maxOf(zoom, 3.8f)
+    }
     LaunchedEffect(userLocation, recenterSignal) {
         val loc = userLocation ?: return@LaunchedEffect
         val requested = recenterSignal != lastRecenter
@@ -210,10 +282,13 @@ fun OfflineChennaiMap(
                 val canvas = Canvas(bitmap)
                 if (route == null) {
                     canvas.renderMap(data, center, zoom, density)
+                    val scale = min(size.width / 17200f, size.height / 10500f) * zoom
+                    val dx = size.width / 2f - center.x * scale
+                    val dy = size.height / 2f - center.y * scale
+                    if (pins.isNotEmpty()) {
+                        canvas.drawHazardPins(pins, selectedPinCode, dx, dy, scale, density)
+                    }
                     if (userLocation != null) {
-                        val scale = min(size.width / 17200f, size.height / 10500f) * zoom
-                        val dx = size.width / 2f - center.x * scale
-                        val dy = size.height / 2f - center.y * scale
                         canvas.drawUserLocation(userLocation, dx, dy, scale, density)
                     }
                 } else {
@@ -234,10 +309,15 @@ fun OfflineChennaiMap(
             }
         }
         if (interactive) {
-            Column(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalAlignment = Alignment.End) {
-                FilledTonalButton(contentPadding = PaddingValues(horizontal = 8.dp), onClick = { zoom = minOf(32f, zoom*1.6f) }) { Text("+ Zoom") }
-                FilledTonalButton(contentPadding = PaddingValues(horizontal = 8.dp), onClick = { zoom = maxOf(.65f, zoom/1.6f) }) { Text("− Zoom") }
-                FilledTonalButton(contentPadding = PaddingValues(horizontal = 8.dp), onClick = { center = Offset.Zero; zoom = 1f }) { Text("Reset") }
+            Column(
+                Modifier.align(Alignment.TopEnd).padding(8.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                val btnShape = RoundedCornerShape(4.dp)
+                FilledTonalButton(modifier = Modifier.height(32.dp), shape = btnShape, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp), onClick = { zoom = minOf(32f, zoom*1.6f) }) { Text("+ Zoom", style = MaterialTheme.typography.labelSmall) }
+                FilledTonalButton(modifier = Modifier.height(32.dp), shape = btnShape, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp), onClick = { zoom = maxOf(.65f, zoom/1.6f) }) { Text("− Zoom", style = MaterialTheme.typography.labelSmall) }
+                FilledTonalButton(modifier = Modifier.height(32.dp), shape = btnShape, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp), onClick = { center = Offset.Zero; zoom = 1f }) { Text("Reset", style = MaterialTheme.typography.labelSmall) }
             }
         }
         Surface(Modifier.align(Alignment.BottomStart)) {
