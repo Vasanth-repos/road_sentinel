@@ -1,7 +1,7 @@
 # Local setup guide
 
 ```powershell
-cd C:\road_sentinel\ViaShield_Knowledge_Base
+cd C:\road_sentinel\Road_Sentinel
 \.venv\Scripts\python.exe -m pip install -r requirements.txt
 \.venv\Scripts\python.exe -m pytest tests -q
 cd dashboard
