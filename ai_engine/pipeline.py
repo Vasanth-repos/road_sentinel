@@ -51,9 +51,11 @@ class HazardDetectionPipeline:
         self.previous_ids = visible
         estimates = []
         for track in tracks:
-            position = road_contact_point((track.detection.x1, track.detection.y1, track.detection.x2, track.detection.y2))
-            estimates.append((track, self.motion.update(track.track_id, position, frame.observed_at.timestamp())))
-            if track.detection.confidence < self.reasoner.minimum_confidence or not self.calibration.lane_for(position):
+            d = track.detection
+            position = road_contact_point((d.x1, d.y1, d.x2, d.y2))
+            tolerance = min(22.0, 0.10 * max(d.x2 - d.x1, d.y2 - d.y1))
+            estimates.append((track, self.motion.update(track.track_id, position, frame.observed_at.timestamp(), tolerance_px=tolerance)))
+            if not self.calibration.lane_for(position):
                 self.motion.forget(track.track_id)
         traffic = analyse_traffic([estimate.state for _, estimate in estimates], len(tracks))
         candidates: list[ObstructionCandidate] = []

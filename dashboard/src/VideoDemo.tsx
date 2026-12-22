@@ -3,14 +3,25 @@ import type { ApiClient } from "./api";
 
 type Track = {kind: string; state: "candidate" | "stopped" | "moving" | "uncertain"; seconds: number; box: number[]};
 type Sample = { second: number; vehicles: number; boxes: Track[]; stationary: number; traffic: string; pending: boolean };
+type HazardSummary = {
+  framesAnalyzed: number;
+  durationSeconds: number;
+  maxStationary: number;
+  stoppedKinds: string[];
+  movingKinds: string[];
+  pendingCandidate: boolean;
+};
 type Point = [number, number];
 type Lane = { name: string; points: Point[] };
 const rate = 3;
+const DEFAULT_VIDEO_URL = import.meta.env.BASE_URL + "demo/pexels_hazard_car_night.mp4";
+const DEFAULT_LANES: Lane[] = [
+  {name: "Full roadway", points: [[0,1080],[0,680],[520,600],[1460,600],[1920,740],[1920,1080]]},
+];
+const toCanvasPoints = (pts: Point[]): Point[] => pts.map(([x, y]) => [Math.round(x / 3), 60 + Math.round(y / 3)] as Point);
 const colors = {candidate: "#ff675c", stopped: "#ffce54", moving: "#57edbc", uncertain: "#c6d4ee"};
 const presets: Record<string, Lane[]> = {
-  "80f6f04f2cabc0de953f437c0a127bbd7f8f711175b55175b5477ef4d96291ef": [
-    {name: "Near lane", points: [[0,1075],[0,880],[600,700],[1000,640],[1350,640],[1750,1075]]},
-  ],
+  "80f6f04f2cabc0de953f437c0a127bbd7f8f711175b55175b5477ef4d96291ef": DEFAULT_LANES,
   "f1fb78b80c67f9185c91f7ce280e42e2c923810646172b7cf2fe90ea998e0062": [
     {name: "Towards camera", points: [[60,1080],[660,580],[935,580],[935,1080]]},
     {name: "Away from camera", points: [[975,1080],[985,580],[1330,580],[1900,1080]]},
@@ -42,13 +53,15 @@ function draw(video: HTMLVideoElement, canvas: HTMLCanvasElement) {
 }
 
 async function sample(video: HTMLVideoElement, canvas: HTMLCanvasElement, second: number) {
-  if (video.currentTime !== second) {
+  const targetTime = second <= 0 ? 0.05 : second;
+  if (Math.abs(video.currentTime - targetTime) > 0.01) {
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("Video seek timed out.")), 8000);
-      video.onseeked = () => { clearTimeout(timer); resolve(); };
-      video.currentTime = second;
+      video.addEventListener("seeked", () => { clearTimeout(timer); resolve(); }, { once: true });
+      video.currentTime = targetTime;
     });
   }
+  await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
   draw(video, canvas);
   for (const quality of [0.8, 0.6, 0.4, 0.25]) {
     const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, "image/jpeg", quality));
@@ -62,13 +75,15 @@ export function VideoDemo({ client }: { client: ApiClient }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const session = useRef("");
   const job = useRef<AbortController>();
-  const [url, setUrl] = useState("");
-  const [points, setPoints] = useState<Point[]>([]);
-  const [lanes, setLanes] = useState<Lane[]>([]);
+  const [url, setUrl] = useState(DEFAULT_VIDEO_URL);
+  const [isObjectUrl, setIsObjectUrl] = useState(false);
+  const [points, setPoints] = useState<Point[]>(() => toCanvasPoints(DEFAULT_LANES[0].points));
+  const [lanes, setLanes] = useState<Lane[]>(DEFAULT_LANES);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Sample>();
-  const [message, setMessage] = useState("Select an authorized, anonymized fixed-camera clip.");
+  const [summary, setSummary] = useState<HazardSummary>();
+  const [message, setMessage] = useState("Loading default hazard detection clip…");
   const [expires, setExpires] = useState(0);
 
   function stop() {
@@ -77,7 +92,7 @@ export function VideoDemo({ client }: { client: ApiClient }) {
     session.current = "";
   }
 
-  useEffect(() => () => { stop(); if (url) URL.revokeObjectURL(url); }, [url, client]);
+  useEffect(() => () => { stop(); if (isObjectUrl && url) URL.revokeObjectURL(url); }, [url, isObjectUrl, client]);
   useEffect(() => {
     if (!expires) return;
     const timer = setTimeout(() => { setExpires(0); setMessage("Demo alert expired."); }, Math.max(0, expires - Date.now()));
@@ -97,6 +112,7 @@ export function VideoDemo({ client }: { client: ApiClient }) {
         return;
       }
       setResult(undefined);
+      setSummary(undefined);
       setMessage("Starting local YOLOX-S and ByteTrack…");
       const start = await client.videoDemo<{session: string}>("", JSON.stringify({points, samples_per_second: rate}), request.signal);
       session.current = start.session;
@@ -104,22 +120,45 @@ export function VideoDemo({ client }: { client: ApiClient }) {
       const buffer = document.createElement("canvas");
       buffer.width = 640;
       buffer.height = 480;
-      for (let index = 0; index < Math.min(60, player.duration) * rate; index++) {
+      const totalFrames = Math.floor(Math.min(60, player.duration) * rate);
+      let maxStationary = 0;
+      let pendingCandidate = false;
+      const stoppedSet = new Set<string>();
+      const movingSet = new Set<string>();
+      for (let index = 0; index < totalFrames; index++) {
         const blob = await sample(player, buffer, index / rate);
         if (request.signal.aborted) return;
         const frame = await client.videoDemo<Sample>("/" + start.session + "/frames/" + index, blob, request.signal);
         if (request.signal.aborted) return;
         canvas.current!.getContext("2d")!.drawImage(buffer, 0, 0);
         setResult(frame);
-        if (frame.pending) {
-          setMessage("Possible stationary obstruction. Check the footage and lane before verifying.");
-          return;
+        maxStationary = Math.max(maxStationary, frame.stationary);
+        if (frame.pending) pendingCandidate = true;
+        for (const box of frame.boxes) {
+          if (box.state === "stopped" || box.state === "candidate") stoppedSet.add(box.kind);
+          if (box.state === "moving") movingSet.add(box.kind);
         }
-        setMessage("Tracking vehicles · 3 samples per video second");
+        setMessage(`Analyzing full clip · frame ${index + 1}/${totalFrames} (${Math.round((index + 1) / totalFrames * 100)}%)`);
       }
-      void client.videoDemo("/" + start.session + "/stop").catch(() => {});
-      session.current = "";
-      setMessage("No qualifying obstruction detected. Road conditions remain unknown.");
+      if (!pendingCandidate) {
+        void client.videoDemo("/" + start.session + "/stop").catch(() => {});
+        session.current = "";
+      }
+      const completed: HazardSummary = {
+        framesAnalyzed: totalFrames,
+        durationSeconds: Math.round(Math.min(60, player.duration) * 10) / 10,
+        maxStationary: Math.round(maxStationary * 10) / 10,
+        stoppedKinds: Array.from(stoppedSet),
+        movingKinds: Array.from(movingSet),
+        pendingCandidate,
+      };
+      setSummary(completed);
+      if (completed.pendingCandidate || completed.stoppedKinds.length > 0) {
+        const kinds = completed.stoppedKinds.length ? completed.stoppedKinds.join(", ") : "vehicle";
+        setMessage(`Analysis complete: Stationary ${kinds} obstruction detected in active lane (max continuous stop ${completed.maxStationary}s).`);
+      } else {
+        setMessage("Analysis complete: No qualifying stationary hazard detected in the active lane.");
+      }
     } catch (error) {
       if (!request.signal.aborted) setMessage(error instanceof Error ? error.message : "Demo failed.");
     } finally {
@@ -129,38 +168,35 @@ export function VideoDemo({ client }: { client: ApiClient }) {
 
   return <section className="panel video-panel">
     <div className="panel-head">
-      <div><h2>Vehicle tracking</h2><small>YOLOX-S + ByteTrack &middot; Local processing</small></div>
+      <div><h2>Hazard detection demo</h2><small>YOLOX-S + ByteTrack &middot; Default clip: pexels_hazard_car_night.mp4</small></div>
       <span className="badge amber">Simulation only</span>
     </div>
-    <label className="clip-input">Video source<input id="clip" type="file" accept="video/mp4,video/webm" disabled={busy || !!expires} onChange={async e => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const input = e.currentTarget;
-      setReady(false); setResult(undefined); setPoints([]); setLanes([]);
-      setMessage("Loading preview…");
-      if ([27031139,29782444].includes(file.size) && crypto.subtle) {
-        const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
-        if (!input.isConnected || input.files?.[0] !== file) return;
-        const hash = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2,"0")).join("");
-        setLanes(presets[hash] ?? []);
-      }
-      setUrl(URL.createObjectURL(file));
-    }}/></label>
     <div className="review-grid">
       <div className="preview">
-        {!ready && <label className="preview-prompt" htmlFor="clip">
+        {!ready && <div className="preview-prompt">
           <svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2">
             <rect x="4" y="8" width="40" height="32" rx="6"/><path d="M20 17l11 7-11 7z"/>
           </svg>
-          <strong>Select a fixed-camera clip</strong>
-          <span>MP4 or WebM &middot; 12 to 60 seconds</span>
-        </label>}
-        {url && <video ref={video} hidden muted playsInline preload="auto" src={url}
+          <strong>Loading fixed-camera clip</strong>
+          <span>pexels_hazard_car_night.mp4</span>
+        </div>}
+        {url && <video ref={video} muted playsInline preload="auto" src={url}
+          style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }}
           onError={() => setMessage("Cannot decode this clip. Try MP4 or WebM.")}
           onLoadedData={e => {
             const player = e.currentTarget;
             if (!(player.duration >= 12 && player.duration <= 60.1)) return setMessage("Choose a clip between 12 and 60 seconds.");
-            draw(player, canvas.current!); setReady(true); setMessage("Mark four corners of the active lane in order.");
+            const paintPreview = () => {
+              draw(player, canvas.current!);
+              setReady(true);
+              setMessage(points.length >= 4 ? "Default clip & active lane ready. Click Analyze video to run full hazard detection." : "Mark four corners of the active lane in order.");
+            };
+            if (player.currentTime < 0.05) {
+              player.addEventListener("seeked", () => requestAnimationFrame(paintPreview), { once: true });
+              player.currentTime = 0.05;
+            } else {
+              requestAnimationFrame(paintPreview);
+            }
           }}/>}
         <canvas width="640" height="480" ref={canvas} style={{width:"100%",display:"block"}}/>
         <svg viewBox="0 0 640 480" style={{position:"absolute",inset:0,width:"100%",cursor:"crosshair"}}
@@ -186,16 +222,24 @@ export function VideoDemo({ client }: { client: ApiClient }) {
         <p>Exclude shoulders, parking and traffic lights. Keep the vehicle’s ground contact inside the marked area.</p>
         <p>Anna Salai eastbound is simulated. Sampled frames stay on this computer.</p><p role="status">{message}</p>
         {result && <p>Frame at {result.second}s · {result.vehicles} vehicles · Longest stop {result.stationary}s · {result.traffic.replaceAll("_"," ")}</p>}
+        {summary && <div style={{padding:"10px 12px",borderRadius:8,border:"1px solid #d8e3eb",background: summary.stoppedKinds.length || summary.pendingCandidate ? "#fff6ed" : "#f3f7fa"}}>
+          <strong>{summary.stoppedKinds.length || summary.pendingCandidate ? `Hazard detected: Stationary ${summary.stoppedKinds.join(", ") || "vehicle"} in active lane` : "No stationary hazard detected"}</strong>
+          <small style={{display:"block",marginTop:4}}>
+            Analyzed {summary.framesAnalyzed} frames ({summary.durationSeconds}s) · Longest continuous stop: {summary.maxStationary}s
+            {summary.movingKinds.length ? ` · Moving traffic observed: ${summary.movingKinds.join(", ")}` : ""}
+            {summary.pendingCandidate ? " · Pending operator verification" : ""}
+          </small>
+        </div>}
         <div className="row-actions">
-          {!busy && !expires && (result?.pending
+          {!busy && !expires && (summary?.pendingCandidate || result?.pending
             ? <button onClick={() => run(true)}>Verify obstruction for demo</button>
             : <button disabled={!ready || points.length < 4} onClick={() => run(false)}>Analyze video</button>)}
           <button className="reset" onClick={() => {
-            stop(); setExpires(0); setBusy(false); setResult(undefined); setPoints([]);
-            setMessage("Replay reset. Mark the lane to start again.");
+            stop(); setExpires(0); setBusy(false); setResult(undefined); setSummary(undefined); setPoints([]);
+            setMessage("Replay reset. Mark the lane or select a preset to start again.");
           }}>Stop and reset</button>
         </div>
-        <p className="muted">Phone connection · USB reverse port 8000. Open Driving Mode → Video demo. Keep the app visible.</p>
+        <p className="muted">Phone connection · USB reverse port 8000. Open Driving Mode → Hazard detection demo. Keep the app visible.</p>
       </div>
     </div>
   </section>;

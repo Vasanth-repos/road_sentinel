@@ -9,6 +9,6 @@ export type Hazard = {
 };
 
 export type Summary = { generated_at: string; data_freshness: string; synthetic_data: boolean; counts: Record<string, number>; coverage: Array<Record<string, unknown>>; recent_activity: Array<Record<string, unknown>> };
-export type Task = { task_id: string; hazard_id: string; road_segment_id: string; category: string; assigned_team?: string; priority: string; state: string; progress_notes: string[] };
+export type Task = { task_id: string; hazard_id: string; road_segment_id: string; category: string; assigned_team?: string; priority: string; state: string; target_response_minutes?: number; resolution_evidence_summary?: string | null; progress_notes: string[] };
 export type Audit = { action_id: string; action_type: string; actor_role: string; record_id: string; occurred_at: string; reason: string; outcome: string };
 export type SpeedAnalytics = { generated_at: string; total_measurements: number; within_limit: number; above_limit: number; uncertain: number; synthetic_data: boolean; data_freshness: string };

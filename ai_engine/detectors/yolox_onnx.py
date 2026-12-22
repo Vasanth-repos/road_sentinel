@@ -38,7 +38,7 @@ def _nms(boxes: np.ndarray, scores: np.ndarray, threshold: float) -> list[int]:
 
 
 class YoloXOnnxDetector:
-    def __init__(self, model_path: str | Path, confidence_threshold: float = 0.25, nms_threshold: float = 0.65, intra_op_num_threads: int | None = None, *, raw_bgr: bool = False) -> None:
+    def __init__(self, model_path: str | Path, confidence_threshold: float = 0.25, nms_threshold: float = 0.65, intra_op_num_threads: int | None = None, *, raw_bgr: bool = True) -> None:
         self.raw_bgr = raw_bgr
         self.model_name = Path(model_path).stem
         self.runtime = OnnxRuntime(model_path, intra_op_num_threads=intra_op_num_threads)

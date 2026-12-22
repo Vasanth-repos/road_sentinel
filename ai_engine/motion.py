@@ -31,21 +31,22 @@ class MotionEstimator:
         self.max_history = max_history
         self._history: dict[int, list[tuple[float, float, float]]] = {}
 
-    def update(self, track_id: int, position: tuple[float, float], timestamp: float, tracking_stable: bool = True) -> MotionEstimate:
+    def update(self, track_id: int, position: tuple[float, float], timestamp: float, tracking_stable: bool = True, tolerance_px: float | None = None) -> MotionEstimate:
         history = self._history.setdefault(track_id, [])
         history.append((timestamp, position[0], position[1]))
         del history[:-self.max_history]
         if len(history) < 2:
             return MotionEstimate(MotionState.uncertain, 0.0, 0.0, len(history), tracking_stable)
+        threshold = max(self.movement_threshold_px, tolerance_px or 0.0)
         displacement = hypot(history[-1][1] - history[0][1], history[-1][2] - history[0][2])
         duration = max(0.0, history[-1][0] - history[0][0])
         if not tracking_stable or duration <= 0:
             state = MotionState.uncertain
-        elif displacement <= self.movement_threshold_px and duration >= self.stationary_seconds:
+        elif displacement <= threshold and duration >= self.stationary_seconds:
             state = MotionState.persistently_stationary
-        elif displacement <= self.movement_threshold_px:
+        elif displacement <= threshold:
             state = MotionState.temporarily_stopped
-        elif displacement / duration < self.movement_threshold_px:
+        elif displacement / duration < threshold:
             state = MotionState.slowing
         else:
             state = MotionState.moving

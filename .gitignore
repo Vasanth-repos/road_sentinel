@@ -20,5 +20,6 @@ dashboard/dist/
 dashboard/*.tsbuildinfo
 data/chennai/*.gpkg
 data/chennai/*.gpkg-*
+data/tamil-nadu/*.osm.pbf
 mobile_app/.kotlin/
 .demo/

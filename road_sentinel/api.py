@@ -47,7 +47,7 @@ class Clock:
         return datetime.now(timezone.utc)
 
 
-def create_app(*, clock: Clock | None = None, repository=None, settings: Settings | None = None) -> FastAPI:
+def create_app(*, clock: Clock | None = None, repository=None, settings: Settings | None = None, seed_demo: bool = False) -> FastAPI:
     configure_logging()
     app = FastAPI(title="Road Sentinel Backend", version="0.2.0", description="Privacy-first synthetic hazard backend")
     app_settings = settings or Settings.from_env()
@@ -364,7 +364,11 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
         counts = dashboard_store.speed_summary()
         return SpeedAggregateSummary(generated_at=app_clock.now(), total_measurements=sum(counts.values()), within_limit=counts.get("within_verified_speed_limit", 0), above_limit=counts.get("above_verified_speed_limit", 0), uncertain=counts.get("near_threshold_or_uncertain", 0), synthetic_data=True, data_freshness="synthetic aggregate in-memory data")
 
+    if seed_demo and app_settings.storage_mode == "memory":
+        from .synthetic import seed_demo_state
+        seed_demo_state(repository=app_repository, service=service, dashboard_store=dashboard_store, now=app_clock.now())
+
     return app
 
 
-app = create_app()
+app = create_app(seed_demo=True)

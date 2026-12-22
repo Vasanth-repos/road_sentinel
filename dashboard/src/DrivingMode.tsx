@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import history from "./history/accident-history.json";
+import { TAMIL_NADU_HAZARDS } from "./tamilNaduHazards";
 
 type PastDemoHazard = {
   id: string;
@@ -149,6 +150,17 @@ export function DrivingMode() {
   const [playing, setPlaying] = useState(false);
   const [speedMultiplier, setSpeedMultiplier] = useState<1 | 2 | 4>(2);
   const [showPastOnMap, setShowPastOnMap] = useState(true);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const announcedRef = useRef<Set<string>>(new Set());
+
+  function speak(text: string, interrupt = true) {
+    if (!voiceEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (interrupt) window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-IN";
+    utterance.rate = 1.0;
+    window.speechSynthesis.speak(utterance);
+  }
 
   const corridor = useMemo(
     () => CORRIDORS.find(item => item.id === corridorId) ?? CORRIDORS[0],
@@ -198,24 +210,25 @@ export function DrivingMode() {
     };
   }, []);
 
-  // Plot historical 2014 black spot areas on the map (kept separate from active 500 m alerts).
+  // Plot simulated Tamil Nadu regional hazards on the map (kept separate from active 500 m route alerts).
   useEffect(() => {
     const group = pastLayerRef.current;
     if (!group) return;
     group.clearLayers();
     if (!showPastOnMap) return;
-    history.sites.forEach(site => {
+    TAMIL_NADU_HAZARDS.forEach(hazard => {
+      const bg = hazard.severity === "High" ? "#c24b12" : "#b86b00";
       const icon = L.divIcon({
         className: "",
-        iconSize: [68, 26],
-        iconAnchor: [34, 13],
+        iconSize: [70, 24],
+        iconAnchor: [35, 12],
         html: pillElement(
-          site.code,
-          "text-align:center;background:#573b91;color:#fff;border:2px solid #fff;border-radius:14px;padding:3px 0;font-size:11px;font-weight:700;box-shadow:0 2px 6px #0004",
+          hazard.code,
+          `text-align:center;background:${bg};color:#fff;border:2px solid #fff;border-radius:14px;padding:2px 0;font-size:10px;font-weight:700;box-shadow:0 2px 6px #0004`,
         ),
       });
-      L.marker(site.point as L.LatLngTuple, { icon, title: `${site.code} · ${site.area} (2014)` })
-        .bindTooltip(textNode(`${site.code} · 2014 historical · ${site.deaths} fatalities (${site.area})`), { direction: "top" })
+      L.marker(hazard.point, { icon, title: `${hazard.code} · ${hazard.district}` })
+        .bindTooltip(textNode(`${hazard.code} · ${hazard.district} · ${hazard.title} (Simulated)`), { direction: "top" })
         .addTo(group);
     });
   }, [showPastOnMap]);
@@ -283,10 +296,37 @@ export function DrivingMode() {
     return () => window.clearInterval(id);
   }, [playing, speedMultiplier, corridor.lengthMeters]);
 
+  // Speak hazard alerts when entering the 500m window and upon arrival.
+  useEffect(() => {
+    if (!voiceEnabled) {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      return;
+    }
+    if (!playing) return;
+    if (inAlertWindow && nextHazard) {
+      const key = `${corridor.id}:${nextHazard.id}`;
+      if (!announcedRef.current.has(key)) {
+        announcedRef.current.add(key);
+        speak(`Caution. ${nextHazard.title} in ${nextHazard.remaining} meters.`);
+      }
+    }
+  }, [voiceEnabled, playing, inAlertWindow, nextHazard, corridor.id]);
+
+  useEffect(() => {
+    if (!voiceEnabled || !complete) return;
+    const key = `${corridor.id}:complete`;
+    if (!announcedRef.current.has(key)) {
+      announcedRef.current.add(key);
+      speak(`Destination reached. ${destination ?? ""}`);
+    }
+  }, [voiceEnabled, complete, corridor.id]);
+
   function selectCorridor(id: string) {
     setPlaying(false);
     setCorridorId(id);
     setProgressMeters(0);
+    announcedRef.current.clear();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
   }
 
   const position = interpolatePath(corridor.path, fraction);
@@ -314,7 +354,23 @@ export function DrivingMode() {
         </div>
         <progress aria-label="Route progress" value={progressMeters} max={corridor.lengthMeters}/>
         <div className="drive-controls">
-          <button className="primary" onClick={() => { if (complete) setProgressMeters(0); setPlaying(!playing); }}>{playing ? "Pause drive" : complete ? "Replay drive" : progressMeters ? "Resume drive" : "Start drive"}</button>
+          <button className="primary" onClick={() => {
+            const restarting = complete || progressMeters === 0;
+            if (complete) {
+              setProgressMeters(0);
+              announcedRef.current.clear();
+            }
+            const nextPlaying = !playing;
+            setPlaying(nextPlaying);
+            if (nextPlaying && restarting) {
+              speak(`Driving mode started on ${corridor.name}.`);
+            } else if (!nextPlaying && typeof window !== "undefined" && "speechSynthesis" in window) {
+              window.speechSynthesis.cancel();
+            }
+          }}>{playing ? "Pause drive" : complete ? "Replay drive" : progressMeters ? "Resume drive" : "Start drive"}</button>
+          <button aria-pressed={voiceEnabled} onClick={() => setVoiceEnabled(v => !v)}>
+            Voice: {voiceEnabled ? "On" : "Off"}
+          </button>
         </div>
         <details><summary>Trip settings and hazard history</summary>
           <div className="drive-controls">

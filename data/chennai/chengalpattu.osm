@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="openstreetmap-cgimap 2.1.1" copyright="OpenStreetMap and contributors" attribution="https://www.openstreetmap.org/copyright" license="https://opendatacommons.org/licenses/odbl/1-0/">
+  <node id="2393005789" visible="true" version="10" changeset="168785941" timestamp="2025-07-11T09:30:45Z" user="Yashbagh84" uid="23072933" lat="12.6840886" lon="79.9836371">
+    <tag k="name" v="Chengalpattu"/>
+    <tag k="name:en" v="Chengalpattu"/>
+    <tag k="name:ta" v="செங்கல்பட்டு"/>
+    <tag k="old_name" v="Chinglepet"/>
+    <tag k="place" v="town"/>
+    <tag k="population" v="62,579"/>
+    <tag k="population:date" v="2011-03-01"/>
+    <tag k="postal_code" v="603001"/>
+    <tag k="wikidata" v="Q888769"/>
+    <tag k="wikipedia" v="en:Chengalpattu"/>
+  </node>
+</osm>

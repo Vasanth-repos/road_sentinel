@@ -1,0 +1,447 @@
+{
+  "protocol": "Local car-only association evaluation. All valid car boxes, IoU >= 0.5, no KITTI ignore-region processing. Regionlet margins mapped by sigmoid. ByteTrack defaults without edge-exit heuristic; OC-SORT threshold 0.4 and other defaults. Independent sequence IDs. FPS excludes detector and scoring. Not official leaderboard metrics.",
+  "summary": {
+    "ByteTrack": {
+      "frames": 8008,
+      "gt": 27300,
+      "predicted": 34562,
+      "matches": 22424,
+      "switches": 867,
+      "idtp": 18085,
+      "tracking_seconds": 2.859992000448983,
+      "idf1": 0.5846885002101452,
+      "missed": 4876,
+      "unmatched_outputs": 12138,
+      "tracker_fps": 2800.007831750174
+    },
+    "OC-SORT": {
+      "frames": 8008,
+      "gt": 27300,
+      "predicted": 23418,
+      "matches": 20089,
+      "switches": 245,
+      "idtp": 18282,
+      "tracking_seconds": 4.972230699451757,
+      "idf1": 0.7209274813675618,
+      "missed": 7211,
+      "unmatched_outputs": 3329,
+      "tracker_fps": 1610.544740187331
+    }
+  },
+  "sequences": {
+    "0000.txt": {
+      "ByteTrack": {
+        "frames": 154,
+        "gt": 243,
+        "predicted": 841,
+        "matches": 205,
+        "switches": 12,
+        "idtp": 170,
+        "tracking_seconds": 0.0685493000637507
+      },
+      "OC-SORT": {
+        "frames": 154,
+        "gt": 243,
+        "predicted": 535,
+        "matches": 187,
+        "switches": 8,
+        "idtp": 153,
+        "tracking_seconds": 0.16424899992125574
+      }
+    },
+    "0001.txt": {
+      "ByteTrack": {
+        "frames": 447,
+        "gt": 2681,
+        "predicted": 3563,
+        "matches": 2248,
+        "switches": 145,
+        "idtp": 1568,
+        "tracking_seconds": 0.29627730016363785
+      },
+      "OC-SORT": {
+        "frames": 447,
+        "gt": 2681,
+        "predicted": 2357,
+        "matches": 2009,
+        "switches": 43,
+        "idtp": 1763,
+        "tracking_seconds": 0.4678167001111433
+      }
+    },
+    "0002.txt": {
+      "ByteTrack": {
+        "frames": 233,
+        "gt": 1032,
+        "predicted": 1181,
+        "matches": 615,
+        "switches": 23,
+        "idtp": 453,
+        "tracking_seconds": 0.10131259991612751
+      },
+      "OC-SORT": {
+        "frames": 233,
+        "gt": 1032,
+        "predicted": 614,
+        "matches": 526,
+        "switches": 8,
+        "idtp": 467,
+        "tracking_seconds": 0.1741938999912236
+      }
+    },
+    "0003.txt": {
+      "ByteTrack": {
+        "frames": 144,
+        "gt": 363,
+        "predicted": 602,
+        "matches": 336,
+        "switches": 9,
+        "idtp": 298,
+        "tracking_seconds": 0.05251890003273729
+      },
+      "OC-SORT": {
+        "frames": 144,
+        "gt": 363,
+        "predicted": 390,
+        "matches": 310,
+        "switches": 1,
+        "idtp": 303,
+        "tracking_seconds": 0.086873000007472
+      }
+    },
+    "0004.txt": {
+      "ByteTrack": {
+        "frames": 314,
+        "gt": 818,
+        "predicted": 1074,
+        "matches": 753,
+        "switches": 73,
+        "idtp": 626,
+        "tracking_seconds": 0.11294960005034227
+      },
+      "OC-SORT": {
+        "frames": 314,
+        "gt": 818,
+        "predicted": 776,
+        "matches": 655,
+        "switches": 7,
+        "idtp": 609,
+        "tracking_seconds": 0.1988571000547381
+      }
+    },
+    "0005.txt": {
+      "ByteTrack": {
+        "frames": 297,
+        "gt": 1275,
+        "predicted": 1429,
+        "matches": 1098,
+        "switches": 37,
+        "idtp": 979,
+        "tracking_seconds": 0.11374390001583379
+      },
+      "OC-SORT": {
+        "frames": 297,
+        "gt": 1275,
+        "predicted": 1038,
+        "matches": 943,
+        "switches": 6,
+        "idtp": 931,
+        "tracking_seconds": 0.19260180011042394
+      }
+    },
+    "0006.txt": {
+      "ByteTrack": {
+        "frames": 270,
+        "gt": 550,
+        "predicted": 778,
+        "matches": 496,
+        "switches": 4,
+        "idtp": 465,
+        "tracking_seconds": 0.06921490014065057
+      },
+      "OC-SORT": {
+        "frames": 270,
+        "gt": 550,
+        "predicted": 617,
+        "matches": 453,
+        "switches": 2,
+        "idtp": 436,
+        "tracking_seconds": 0.12888899995596148
+      }
+    },
+    "0007.txt": {
+      "ByteTrack": {
+        "frames": 800,
+        "gt": 2258,
+        "predicted": 2981,
+        "matches": 2018,
+        "switches": 57,
+        "idtp": 1772,
+        "tracking_seconds": 0.2627808001561789
+      },
+      "OC-SORT": {
+        "frames": 800,
+        "gt": 2258,
+        "predicted": 2186,
+        "matches": 1893,
+        "switches": 8,
+        "idtp": 1831,
+        "tracking_seconds": 0.4625356000033207
+      }
+    },
+    "0008.txt": {
+      "ByteTrack": {
+        "frames": 390,
+        "gt": 1046,
+        "predicted": 1220,
+        "matches": 968,
+        "switches": 13,
+        "idtp": 942,
+        "tracking_seconds": 0.10033869984908961
+      },
+      "OC-SORT": {
+        "frames": 390,
+        "gt": 1046,
+        "predicted": 975,
+        "matches": 874,
+        "switches": 6,
+        "idtp": 760,
+        "tracking_seconds": 0.1946347999473801
+      }
+    },
+    "0009.txt": {
+      "ByteTrack": {
+        "frames": 803,
+        "gt": 2859,
+        "predicted": 3617,
+        "matches": 2304,
+        "switches": 153,
+        "idtp": 1631,
+        "tracking_seconds": 0.29337879999366123
+      },
+      "OC-SORT": {
+        "frames": 803,
+        "gt": 2859,
+        "predicted": 2249,
+        "matches": 1971,
+        "switches": 45,
+        "idtp": 1745,
+        "tracking_seconds": 0.5430661996360868
+      }
+    },
+    "0010.txt": {
+      "ByteTrack": {
+        "frames": 294,
+        "gt": 603,
+        "predicted": 603,
+        "matches": 544,
+        "switches": 2,
+        "idtp": 539,
+        "tracking_seconds": 0.05756120017031208
+      },
+      "OC-SORT": {
+        "frames": 294,
+        "gt": 603,
+        "predicted": 512,
+        "matches": 493,
+        "switches": 0,
+        "idtp": 493,
+        "tracking_seconds": 0.10839519996079616
+      }
+    },
+    "0011.txt": {
+      "ByteTrack": {
+        "frames": 373,
+        "gt": 3405,
+        "predicted": 3533,
+        "matches": 2530,
+        "switches": 132,
+        "idtp": 1924,
+        "tracking_seconds": 0.2472606998635456
+      },
+      "OC-SORT": {
+        "frames": 373,
+        "gt": 3405,
+        "predicted": 2478,
+        "matches": 2221,
+        "switches": 50,
+        "idtp": 1941,
+        "tracking_seconds": 0.3808648998674471
+      }
+    },
+    "0012.txt": {
+      "ByteTrack": {
+        "frames": 78,
+        "gt": 144,
+        "predicted": 165,
+        "matches": 130,
+        "switches": 4,
+        "idtp": 76,
+        "tracking_seconds": 0.01692739999270998
+      },
+      "OC-SORT": {
+        "frames": 78,
+        "gt": 144,
+        "predicted": 126,
+        "matches": 124,
+        "switches": 1,
+        "idtp": 99,
+        "tracking_seconds": 0.030057999974815175
+      }
+    },
+    "0013.txt": {
+      "ByteTrack": {
+        "frames": 340,
+        "gt": 55,
+        "predicted": 276,
+        "matches": 28,
+        "switches": 0,
+        "idtp": 28,
+        "tracking_seconds": 0.041867099949740805
+      },
+      "OC-SORT": {
+        "frames": 340,
+        "gt": 55,
+        "predicted": 77,
+        "matches": 27,
+        "switches": 0,
+        "idtp": 27,
+        "tracking_seconds": 0.08798649982782081
+      }
+    },
+    "0014.txt": {
+      "ByteTrack": {
+        "frames": 106,
+        "gt": 455,
+        "predicted": 362,
+        "matches": 277,
+        "switches": 5,
+        "idtp": 248,
+        "tracking_seconds": 0.03360230005637277
+      },
+      "OC-SORT": {
+        "frames": 106,
+        "gt": 455,
+        "predicted": 285,
+        "matches": 230,
+        "switches": 4,
+        "idtp": 218,
+        "tracking_seconds": 0.08089450000261422
+      }
+    },
+    "0015.txt": {
+      "ByteTrack": {
+        "frames": 376,
+        "gt": 899,
+        "predicted": 972,
+        "matches": 838,
+        "switches": 2,
+        "idtp": 813,
+        "tracking_seconds": 0.08068299996375572
+      },
+      "OC-SORT": {
+        "frames": 376,
+        "gt": 899,
+        "predicted": 839,
+        "matches": 800,
+        "switches": 0,
+        "idtp": 799,
+        "tracking_seconds": 0.159748200152535
+      }
+    },
+    "0016.txt": {
+      "ByteTrack": {
+        "frames": 209,
+        "gt": 836,
+        "predicted": 834,
+        "matches": 716,
+        "switches": 7,
+        "idtp": 509,
+        "tracking_seconds": 0.0650820998562267
+      },
+      "OC-SORT": {
+        "frames": 209,
+        "gt": 836,
+        "predicted": 669,
+        "matches": 662,
+        "switches": 9,
+        "idtp": 494,
+        "tracking_seconds": 0.12470279993431177
+      }
+    },
+    "0017.txt": {
+      "ByteTrack": {
+        "frames": 145,
+        "gt": 0,
+        "predicted": 160,
+        "tracking_seconds": 0.022136000014143065
+      },
+      "OC-SORT": {
+        "frames": 145,
+        "gt": 0,
+        "predicted": 8,
+        "tracking_seconds": 0.03864639998937491
+      }
+    },
+    "0018.txt": {
+      "ByteTrack": {
+        "frames": 339,
+        "gt": 1354,
+        "predicted": 1558,
+        "matches": 1249,
+        "switches": 17,
+        "idtp": 1119,
+        "tracking_seconds": 0.11084090005897451
+      },
+      "OC-SORT": {
+        "frames": 339,
+        "gt": 1354,
+        "predicted": 1291,
+        "matches": 1185,
+        "switches": 7,
+        "idtp": 1024,
+        "tracking_seconds": 0.18670920019212645
+      }
+    },
+    "0019.txt": {
+      "ByteTrack": {
+        "frames": 1059,
+        "gt": 927,
+        "predicted": 2912,
+        "matches": 847,
+        "switches": 6,
+        "idtp": 686,
+        "tracking_seconds": 0.30385090013442095
+      },
+      "OC-SORT": {
+        "frames": 1059,
+        "gt": 927,
+        "predicted": 1298,
+        "matches": 798,
+        "switches": 2,
+        "idtp": 697,
+        "tracking_seconds": 0.5139799998578383
+      }
+    },
+    "0020.txt": {
+      "ByteTrack": {
+        "frames": 837,
+        "gt": 5497,
+        "predicted": 5901,
+        "matches": 4224,
+        "switches": 166,
+        "idtp": 3239,
+        "tracking_seconds": 0.4091156000067713
+      },
+      "OC-SORT": {
+        "frames": 837,
+        "gt": 5497,
+        "predicted": 4098,
+        "matches": 3728,
+        "switches": 38,
+        "idtp": 3492,
+        "tracking_seconds": 0.646527899953071
+      }
+    }
+  }
+}

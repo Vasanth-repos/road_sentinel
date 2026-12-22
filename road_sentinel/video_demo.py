@@ -50,7 +50,15 @@ class VideoDemo:
                                         "sample-v1", self.started, (RoadZone("eastbound-lane", polygon, "active_lane", "eastbound"),))
         self.rate = lane.samples_per_second
         self.pipeline = HazardDetectionPipeline(calibration, self.detector.model_name,
-                                                tracker=ByteTracker(track_buffer=self.rate),
+                                                tracker=ByteTracker(
+                                                    track_thresh=0.25,
+                                                    new_track_thresh=0.25,
+                                                    low_thresh=0.10,
+                                                    match_thresh=0.85,
+                                                    low_match_thresh=0.80,
+                                                    track_buffer=max(self.rate * 3, 6),
+                                                    min_hits=1,
+                                                ),
                                                 minimum_confidence=self.settings.minimum_confidence)
         repo = InMemoryHazardRepository()
         self.service = HazardService(repo, SafetyAssuranceEngine(self.settings, repo, {calibration.source_id}), self.clock)
@@ -66,7 +74,7 @@ class VideoDemo:
         from ai_engine.backend import to_backend_observation
         from ai_engine.video import SourceHealth, assess_frame_quality
 
-        if (session != self.session or index != self.next_frame or self.event or
+        if (session != self.session or index != self.next_frame or
                 not 0 <= index < 60 * self.rate or self.clock.now() >= self.started + timedelta(minutes=5)):
             raise HTTPException(409, "Replay stopped or out of sequence")
         header = data.find(b"\xff\xc0")
@@ -83,16 +91,16 @@ class VideoDemo:
             raise HTTPException(422, "Sample quality failed: " + ", ".join(quality.reason_codes))
         second = index / self.rate
         frame = self.detector.detect(image, self.started + timedelta(seconds=second))
-        vehicles = tuple(d for d in frame.detections if d.class_name in {"truck", "bus", "car", "motorcycle"})
+        vehicles = tuple(d for d in frame.detections if d.class_name in {"truck", "bus", "car", "motorcycle", "bicycle"})
         result = self.pipeline.process(replace(frame, detections=vehicles), quality, latitude=13.0358, longitude=80.2447)
         self.next_frame += 1
-        if result.observations:
+        if result.observations and not self.event:
             now = self.clock.now()
             evidence = replace(result.observations[0], observation_id=f"demo-{session}",
                                observed_at=now, expires_at=now + timedelta(minutes=2))
             observation = to_backend_observation(evidence, detection_confidence=result.observation_scores[0])
             self.event = self.service.ingest(observation).hazard_id
-        if self.event or self.next_frame == 60 * self.rate:
+        if self.next_frame == 60 * self.rate:
             self.pipeline = None
         boxes = []
         for track, candidate in zip(result.tracks, result.candidates, strict=True):

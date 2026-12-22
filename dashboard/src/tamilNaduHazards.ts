@@ -1,0 +1,148 @@
+import type L from "leaflet";
+
+export type TamilNaduHazard = {
+  code: string;
+  district: string;
+  corridor: string;
+  title: string;
+  category: string;
+  severity: "High" | "Medium";
+  point: L.LatLngTuple;
+  summary: string;
+  recommendedAction: string;
+};
+
+export const TAMIL_NADU_HAZARDS: TamilNaduHazard[] = [
+  {
+    code: "RS-CHN",
+    district: "Chennai",
+    corridor: "Anna Salai – Guindy · NH 48",
+    title: "Stopped truck in active lane",
+    category: "Stationary vehicle",
+    severity: "High",
+    point: [13.0126, 80.2248],
+    summary: "Simulated stationary heavy vehicle occupying the left active lane past a bend.",
+    recommendedAction: "Verify CCTV feed, trigger upstream signboard SLOW DOWN, and dispatch clearance.",
+  },
+  {
+    code: "RS-CGL",
+    district: "Chengalpattu",
+    corridor: "Singaperumal Koil · NH 45",
+    title: "Unplanned roadside truck parking",
+    category: "Illegal parking",
+    severity: "High",
+    point: [12.7612, 80.0041],
+    summary: "Simulated heavy vehicles parked along highway shoulder encroaching on carriageway.",
+    recommendedAction: "Confirm shoulder spill-over and notify highway patrol for clearance.",
+  },
+  {
+    code: "RS-TLR",
+    district: "Tiruvallur",
+    corridor: "Poonamallee High Rd · NH 48",
+    title: "Roadworks lane taper",
+    category: "Work zone",
+    severity: "Medium",
+    point: [13.0492, 80.0956],
+    summary: "Simulated utility roadwork narrowing two lanes to one during peak traffic.",
+    recommendedAction: "Check cone visibility, lighting, and temporary speed-limit signage.",
+  },
+  {
+    code: "RS-KPM",
+    district: "Kancheepuram",
+    corridor: "Walajabad Junction · SH 48",
+    title: "Poor night visibility",
+    category: "Visibility hazard",
+    severity: "Medium",
+    point: [12.7966, 79.8214],
+    summary: "Simulated low-illumination stretch with glare near rural intersection.",
+    recommendedAction: "Schedule streetlight inspection and audit retro-reflective signage.",
+  },
+  {
+    code: "RS-TDV",
+    district: "Villupuram (Tindivanam)",
+    corridor: "Tindivanam Bypass · NH 32",
+    title: "Stopped tanker · missing advance warning",
+    category: "Stationary vehicle",
+    severity: "High",
+    point: [12.2305, 79.6552],
+    summary: "Simulated disabled tanker parked on high-speed rural highway approach.",
+    recommendedAction: "Publish advance signboard warning and verify breakdown removal.",
+  },
+  {
+    code: "RS-VLR",
+    district: "Vellore",
+    corridor: "Pallikonda Ghat · NH 48",
+    title: "Blind curve & narrow stretch",
+    category: "Blind curve",
+    severity: "High",
+    point: [12.9125, 78.9472],
+    summary: "Simulated sharp curve with limited sightline for opposing highway traffic.",
+    recommendedAction: "Inspect curve chevron boards, mirror placement, and speed calming.",
+  },
+  {
+    code: "RS-SLM",
+    district: "Salem",
+    corridor: "Thoppur Ghat · NH 44",
+    title: "Steep grade slow-moving truck queue",
+    category: "Grade / congestion",
+    severity: "High",
+    point: [11.9396, 78.0598],
+    summary: "Simulated downhill heavy-vehicle queue reducing stopping sight distance.",
+    recommendedAction: "Enable upstream speed-feedback warning and monitor queue tail.",
+  },
+  {
+    code: "RS-TNJ",
+    district: "Thanjavur",
+    corridor: "Sengipatti Diversion · NH 83",
+    title: "Traffic diversion & work zone",
+    category: "Work zone",
+    severity: "Medium",
+    point: [10.7429, 78.9479],
+    summary: "Simulated temporary highway diversion with mixed two-wheeler and bus flow.",
+    recommendedAction: "Verify diversion barricades, reflective markers, and speed reduction.",
+  },
+  {
+    code: "RS-TRY",
+    district: "Tiruchirappalli",
+    corridor: "Samayapuram · NH 38",
+    title: "Village crossing overspeed zone",
+    category: "Pedestrian crossing",
+    severity: "Medium",
+    point: [10.9334, 78.7385],
+    summary: "Simulated high-speed approach entering a busy village and temple crossing.",
+    recommendedAction: "Activate roadside speed-feedback board and review crossing markings.",
+  },
+  {
+    code: "RS-CBE",
+    district: "Coimbatore",
+    corridor: "Neelambur Bypass · NH 544",
+    title: "Waterlogging patch",
+    category: "Surface hazard",
+    severity: "Medium",
+    point: [11.0698, 77.0928],
+    summary: "Simulated standing rainwater across outer lane reducing two-wheeler grip.",
+    recommendedAction: "Assign drainage clearance task and verify surface dry-out.",
+  },
+  {
+    code: "RS-MDU",
+    district: "Madurai",
+    corridor: "Mattuthavani Ring Rd · NH 38",
+    title: "Encroachment / narrow carriageway",
+    category: "Roadside obstruction",
+    severity: "Medium",
+    point: [9.9478, 78.1558],
+    summary: "Simulated unplanned roadside stopping near bus-bay and market entry.",
+    recommendedAction: "Review bay layout, enforcement window, and pedestrian separation.",
+  },
+  {
+    code: "RS-TVL",
+    district: "Tirunelveli",
+    corridor: "Nanguneri Stretch · NH 44",
+    title: "Unlit highway stretch",
+    category: "Visibility hazard",
+    severity: "Medium",
+    point: [8.4911, 77.6584],
+    summary: "Simulated dark rural highway segment with poor night-time hazard contrast.",
+    recommendedAction: "Log lighting maintenance ticket and verify solar cat-eye reflectors.",
+  },
+];

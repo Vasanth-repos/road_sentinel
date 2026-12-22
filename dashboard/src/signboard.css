@@ -2,21 +2,29 @@
  .rural { display:grid; gap:16px; grid-template-columns:minmax(0,1fr); font-size:14px }
 .rural .panel-head,.rural .scenes { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 .rural .scenes button,.rural select { border:1px solid #ccd8e6; padding:8px; border-radius:7px; color:#234464; background:white; cursor:pointer; font:inherit }
-.rural .scenes button:hover,.rural button[aria-pressed=true] { color:white; background:#145bd7 }
-.rural .sim-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
-.rural .roadside-sign { min-height:300px; padding:18px; text-align:center }
-.rural .led-display { font-size:clamp(26px,3vw,56px); margin:14px 0; min-height:132px }
+.rural .scenes button:hover,.rural button[aria-pressed=true] { color:white; background:#0f766e; border-color:#0f766e }
+.rural .sim-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:stretch }
+.rural .roadside-sign { min-height:100%; height:100%; padding:24px; text-align:center; justify-content:space-between }
+.rural .led-display { font-size:clamp(22px,2.6vw,44px); line-height:1.2; padding:16px 18px; margin:12px 0; min-height:124px; word-break:break-word }
+.rural .led-muted { font-size:clamp(15px,1.5vw,20px); color:#94a3b8; letter-spacing:.08em; text-shadow:none; font-weight:700 }
+.rural .sim-reasons { color:#e2e8f0; font-size:13px; margin:6px 0 12px }
 .rural .night .led-display { color:#d39127; text-shadow:none }
-.rural .inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 15px }
-.rural .control-panel label { margin:8px 0; text-transform:capitalize }
+.rural .control-panel { height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:24px }
+.rural .control-panel h2 { margin-bottom:10px }
+.rural .inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 18px }
+.rural .inputs label.full-span { grid-column:1 / -1 }
 .rural .control-row input { min-width:0; width:100% }
-.rural .control-row output { white-space:nowrap; text-transform:none }
+.rural .control-row output { white-space:nowrap; text-transform:none; min-width:54px }
+.rural .control-checks { display:flex; gap:18px; align-items:center; padding-top:12px; margin-top:8px; border-top:1px solid #e2e8f0 }
+.rural .control-checks label { display:inline-flex; align-items:center; gap:8px; margin:0; cursor:pointer; font-weight:500 }
 .rural .stations { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:12px }
 .rural article { padding:16px; background:#f3f7fc; border-radius:10px }
 .rural .pair { display:flex; justify-content:space-between; margin-top:14px }
 .rural meter { width:100%; height:16px; display:block }
-.rural meter::-webkit-meter-optimum-value { background:#2365d8 }
+.rural meter::-webkit-meter-optimum-value { background:#0d9488 }
 .rural small { color:#4f657c }
 .rural .roadside-sign small,.rural .sim-label { color:#c7d4e2 }
+.corridor-visual { margin-top: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; }
+.corridor-svg { width: 100%; height: auto; display: block; }
 @media(max-width:1080px){.rural .sim-grid {grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.rural .inputs {grid-template-columns:1fr}}

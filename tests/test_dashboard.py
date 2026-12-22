@@ -46,3 +46,26 @@ def test_speed_aggregate_stores_counts_without_individual_measurements() -> None
     assert summary.json()["above_limit"] == 1
     assert "measurement_id" not in summary.text
 
+
+def test_seeded_demo_populates_all_dashboard_sections() -> None:
+    app_client = TestClient(create_app(seed_demo=True))
+    summary = app_client.get("/api/v1/dashboard/summary", headers=headers("traffic_authority_operator"))
+    assert summary.status_code == 200
+    body = summary.json()
+    assert body["synthetic_data"] is True
+    assert all(body["counts"][state] >= 1 for state in ("detected", "pending_verification", "verified", "active", "under_investigation", "resolved", "expired", "rejected"))
+    assert len(body["coverage"]) == 4
+    assert len(body["recent_activity"]) >= 4
+
+    queue = app_client.get("/api/v1/dashboard/verification-queue", headers=headers("traffic_authority_operator"))
+    assert queue.status_code == 200 and len(queue.json()) >= 2
+
+    tasks = app_client.get("/api/v1/dashboard/tasks", headers=headers("traffic_authority_operator"))
+    assert tasks.status_code == 200 and len(tasks.json()) == 3
+
+    audit = app_client.get("/api/v1/dashboard/audit", headers=headers("auditor"))
+    assert audit.status_code == 200 and len(audit.json()) >= 5
+
+    speed = app_client.get("/api/v1/dashboard/speed-analytics", headers=headers("safety_analyst"))
+    assert speed.status_code == 200 and speed.json()["total_measurements"] == 142
+

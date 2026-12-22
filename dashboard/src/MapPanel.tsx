@@ -3,9 +3,10 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./mapLabels.css";
 import history from "./history/accident-history.json";
+import { HazardEvidencePreview } from "./HazardEvidencePreview";
+import { TAMIL_NADU_HAZARDS, type TamilNaduHazard } from "./tamilNaduHazards";
 
-const sites = history.sites.map(site => ({...site, point: site.point as L.LatLngTuple}));
-type Site = typeof sites[number];
+const hazards = TAMIL_NADU_HAZARDS;
 
 type Feature = [string, string, GeoJSON.Geometry];
 type Overview = { features: Feature[]; cells: string[]; bounds: [number, number, number, number] };
@@ -30,6 +31,30 @@ function textLabel(name: string) {
 }
 
 const routes = ["tertiary", "secondary", "primary", "express", "rail"];
+
+const CATEGORY_COLORS: Record<string, string> = {
+  "Stationary vehicle": "#dc2626",
+  "Illegal parking": "#b91c1c",
+  "Work zone": "#d97706",
+  "Roadside obstruction": "#d97706",
+  "Visibility hazard": "#7c3aed",
+  "Blind curve": "#7c3aed",
+  "Surface hazard": "#0284c7",
+  "Grade / congestion": "#ea580c",
+  "Pedestrian crossing": "#ea580c",
+};
+
+const CATEGORY_ICONS: Record<string, string> = {
+  "Stationary vehicle": "▲",
+  "Illegal parking": "■",
+  "Work zone": "◆",
+  "Roadside obstruction": "◆",
+  "Visibility hazard": "●",
+  "Blind curve": "◐",
+  "Surface hazard": "≈",
+  "Grade / congestion": "▼",
+  "Pedestrian crossing": "✦",
+};
 
 function draw(features: Feature[], group: L.LayerGroup) {
   const styles: Record<string, L.PathOptions> = {
@@ -62,18 +87,20 @@ function draw(features: Feature[], group: L.LayerGroup) {
 
 export function MapPanel({ showLocation = true }: { showLocation?: boolean }) {
   const element = useRef<HTMLDivElement>(null);
-  const focusSite = useRef<(site: Site) => void>();
   const showDistrict = useRef<(index: number) => void>();
-  const showIndia = useRef<() => void>();
   const closeDetails = useRef<() => void>();
   const locate = useRef<() => void>();
   const [position, setPosition] = useState<L.LatLng | null>(null);
   const [locationMessage, setLocationMessage] = useState("");
   const [locating, setLocating] = useState(false);
-  const [selected, select] = useState<Site | null>(null);
+  const [selected, select] = useState<TamilNaduHazard | null>(null);
   const [index, setIndex] = useState(-1);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [severityFilter, setSeverityFilter] = useState<"All" | "High" | "Medium">("All");
+  const [categoryFilter, setCategoryFilter] = useState("All");
+  const markersRef = useRef<Map<TamilNaduHazard, L.Marker>>(new Map());
+  const pinsLayerRef = useRef<L.LayerGroup | null>(null);
   const district = index >= 0 ? history.districts[index] : undefined;
-  const isIndiaView = index === -2;
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
 
@@ -148,30 +175,28 @@ export function MapPanel({ showLocation = true }: { showLocation?: boolean }) {
         setLocationMessage("Online map tiles unavailable — switch to Offline mode in Layers");
       }
     });
-    const markers = new Map<Site, L.Marker>();
+    const markers = new Map<TamilNaduHazard, L.Marker>();
+    markersRef.current = markers;
+    pinsLayerRef.current = pins;
     closeDetails.current = () => map.closePopup();
-    for (const site of sites) {
-      const title = site.code + " · 2014 · Approximate area: " + site.area;
+    for (const hazard of hazards) {
+      const title = `${hazard.code} · ${hazard.district} · ${hazard.title}`;
       const pinEl = document.createElement("span");
-      pinEl.style.cssText = "display:block;text-align:center;background:#573b91;border:2px solid white;color:white;border-radius:16px;padding:5px 0;font-weight:700";
-      pinEl.textContent = site.code;
+      const bg = CATEGORY_COLORS[hazard.category] ?? (hazard.severity === "High" ? "#dc2626" : "#d97706");
+      const glyph = CATEGORY_ICONS[hazard.category] ?? "●";
+      pinEl.style.cssText = `display:block;text-align:center;background:${bg};border:2px solid white;color:white;border-radius:16px;padding:4px 0;font-size:11px;font-weight:700;box-shadow:0 2px 6px #0004`;
+      pinEl.textContent = `${glyph} ${hazard.code}`;
       const icon = L.divIcon({
-        className: "history-pin", iconSize: [70, 30], iconAnchor: [35, 15],
+        className: "history-pin", iconSize: [84, 28], iconAnchor: [42, 14],
         html: pinEl,
       });
-      const marker = L.marker(site.point, { icon, title, riseOnHover:true })
-        .bindPopup(textLabel(title), {maxWidth:200, offset:[0,-12]})
-        .on("popupopen", () => { setIndex(-1); select(site); })
-        .on("popupclose", () => select(active => active === site ? null : active))
+      const marker = L.marker(hazard.point, { icon, title, riseOnHover: true })
+        .bindPopup(textLabel(title), { maxWidth: 230, offset: [0, -12] })
+        .on("popupopen", () => select(hazard))
+        .on("popupclose", () => select(active => active === hazard ? null : active))
         .addTo(pins);
-      markers.set(site, marker);
+      markers.set(hazard, marker);
     }
-    showIndia.current = () => {
-      map.closePopup();
-      select(null);
-      setIndex(-2);
-      map.fitBounds(indiaDefaultBounds, { padding: [18, 18] });
-    };
     showDistrict.current = i => {
       map.closePopup();
       select(null);
@@ -183,11 +208,6 @@ export function MapPanel({ showLocation = true }: { showLocation?: boolean }) {
         map.setView(history.districts[i].point as L.LatLngTuple, 11, {animate:false});
       }
     };
-    focusSite.current = site => {
-      pins.addTo(map);
-      map.setView(site.point, 12, { animate: false });
-      markers.get(site)?.openPopup();
-    };
     L.control.layers({
       "Online India (OSM roads & districts)": onlineTiles,
       "Offline (India states + 4 districts)": offlineBase,
@@ -195,7 +215,7 @@ export function MapPanel({ showLocation = true }: { showLocation?: boolean }) {
       "India state boundaries": indiaLayer,
       "4-district offline atlas": offlineDistricts,
       "Place names": labels,
-      "2014 black spot areas": pins,
+      "Tamil Nadu hazards (demo)": pins,
     }).addTo(map);
     L.control.scale({ imperial: false }).addTo(map);
     const loaded = new Map<string, { group: L.LayerGroup; features: Feature[] }>();
@@ -281,7 +301,7 @@ export function MapPanel({ showLocation = true }: { showLocation?: boolean }) {
         }
         if (zoom >= 14) addNames(namedLines);
         for (const cell of loaded.values()) addNames(cell.features);
-        const occupied: L.Bounds[] = map.hasLayer(pins) ? sites.map(({ point }) => {
+        const occupied: L.Bounds[] = map.hasLayer(pins) ? hazards.map(({ point }) => {
           const tip = map.latLngToContainerPoint(point);
           return L.bounds(tip.subtract([18, 42]), tip.add([18, 2]));
         }) : [];
@@ -348,40 +368,40 @@ export function MapPanel({ showLocation = true }: { showLocation?: boolean }) {
       observer?.disconnect();
       locate.current = undefined;
       request?.abort();
-      focusSite.current = undefined;
       showDistrict.current = undefined;
-      showIndia.current = undefined;
       closeDetails.current = undefined;
       map.remove();
     };
   }, [attempt]);
 
+  useEffect(() => {
+    const pins = pinsLayerRef.current;
+    if (!pins) return;
+    const q = searchQuery.trim().toLowerCase();
+    for (const [hazard, marker] of markersRef.current.entries()) {
+      const matchesSeverity = severityFilter === "All" || hazard.severity === severityFilter;
+      const matchesCategory = categoryFilter === "All" || hazard.category === categoryFilter;
+      const matchesQuery = !q || hazard.district.toLowerCase().includes(q) || hazard.corridor.toLowerCase().includes(q) || hazard.title.toLowerCase().includes(q) || hazard.code.toLowerCase().includes(q);
+      const visible = matchesSeverity && matchesCategory && matchesQuery;
+      if (visible && !pins.hasLayer(marker)) marker.addTo(pins);
+      if (!visible && pins.hasLayer(marker)) pins.removeLayer(marker);
+    }
+  }, [searchQuery, severityFilter, categoryFilter]);
+
+  const categories = Array.from(new Set(hazards.map(h => h.category)));
+
   return <div className="map-wrap">
-    <div className="map-toolbar">
-      <div className="district-switch" role="group" aria-label="Historical reports">
-        <button aria-pressed={isIndiaView} onClick={() => showIndia.current?.()}>All India</button>
-        <button aria-pressed={index === -1} onClick={() => showDistrict.current?.(-1)}>2014 black spots</button>
-        {history.districts.map((item,i) =>
-          <button key={item.name} aria-pressed={i === index} onClick={() => showDistrict.current?.(i)}>{item.name}</button>)}
-      </div>
-      <small role="status">{locationMessage || (showLocation ? "One-time location · Stays in this tab" : "")}</small>
-    </div>
-    <div className="map-notice">
-      {isIndiaView ? <div role="status">
-        <strong>India · 2024 MoRTH reference</strong>
-        <span>4,87,707 crashes · 1,77,175 fatalities across all roads</span>
-        <small>Select a Tamil Nadu district or zoom in to inspect offline street maps.</small>
-        <a href="https://morth.gov.in/backend/documents/uploaded/Road%20Accidents%20in%20India%20-%202024.pdf" target="_blank" rel="noopener noreferrer">MoRTH 2024 report</a>
-      </div> : district ? <div role="status">
-        <strong>{district.name} · {history.districtPeriod}</strong>
-        <span>{district.crashes.toLocaleString("en-IN")} crashes · {district.deaths} deaths across all roads</span>
-        <small>District totals only. Individual crash locations unavailable.</small>
-        <a href={history.districtSource} target="_blank" rel="noopener noreferrer">TN report · p. 13</a>
-      </div> : <>
-        <div role="status"><strong>Historical black spots · NH 45</strong>
-          <span>Approximate areas only · Click a purple pin on the map to inspect.</span>
-        </div>
-      </>}
+    <div className="filter-bar">
+      <input type="search" placeholder="Search district, corridor, or hazard…" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} aria-label="Search map hazards"/>
+      <select value={severityFilter} onChange={e => setSeverityFilter(e.target.value as "All" | "High" | "Medium")} aria-label="Filter map by severity">
+        <option value="All">All severities</option>
+        <option value="High">High severity</option>
+        <option value="Medium">Medium severity</option>
+      </select>
+      <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)} aria-label="Filter map by category">
+        <option value="All">All categories</option>
+        {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+      </select>
     </div>
     <div className="hazard-map-layout">
       <div style={{ flex: "999 1 270px", minWidth: 0, position: "relative", isolation: "isolate" }}>
@@ -400,13 +420,13 @@ export function MapPanel({ showLocation = true }: { showLocation?: boolean }) {
       </div>
       {selected && <section className="hazard-side-panel" aria-label="Hazard details" aria-live="polite">
         <button type="button" aria-label="Close hazard details" onClick={() => closeDetails.current?.()}>×</button>
-        <strong>{selected.code} · Historical black spot</strong>
-        <h3>{selected.name}</h3>
-        <p>{selected.deaths} fatalities reported in 2014</p>
-        <p>{history.sitePeriod}</p>
-        <p>Marker at the OpenStreetMap locality of {selected.area}. Exact crash coordinates unavailable.</p>
-        <a href={history.siteSource} target="_blank" rel="noopener noreferrer">MoRTH · Appendix I · p. 14</a>
-        <p><strong>Safety review priority:</strong> Check approach signage, lighting, lane markings, and camera coverage before enabling active warnings.</p>
+        <strong>{selected.code} · {selected.severity} severity · {selected.category}</strong>
+        <h3>{selected.title}</h3>
+        <p>{selected.district} · {selected.corridor}</p>
+        <HazardEvidencePreview hazard={selected} />
+        <p>{selected.summary}</p>
+        <p><strong>Recommended action:</strong> {selected.recommendedAction}</p>
+        <p>Simulated demo hazard · No live public road alert.</p>
       </section>}
     </div>
     {status === "loading" && <div role="status">Loading local roads…</div>}
@@ -416,10 +436,12 @@ export function MapPanel({ showLocation = true }: { showLocation?: boolean }) {
         setAttempt(n => n + 1);
       }}>Retry</button>
     </div>}
-    <div className="map-legend" style={{ position: "static", flexWrap: "wrap" }}>
-      <span>Online India OSM roads &amp; districts · Offline 4-district atlas toggleable in Layers</span>
-      <span>{sites.length} approximate historical areas · No live alerts</span>
-      <small><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a> · India states: DataMeet</small>
+    <div className="map-legend">
+      <span><i className="legend-dot" style={{ background: "#dc2626" }}/> ▲ Stationary / Illegal parking</span>
+      <span><i className="legend-dot" style={{ background: "#d97706" }}/> ◆ Work zone / Obstruction</span>
+      <span><i className="legend-dot" style={{ background: "#7c3aed" }}/> ● Visibility / Blind curve</span>
+      <span><i className="legend-dot" style={{ background: "#0284c7" }}/> ≈ Surface hazard</span>
+      <span><i className="legend-dot" style={{ background: "#ea580c" }}/> ▼ Grade / Crossing</span>
     </div>
   </div>;
 }
