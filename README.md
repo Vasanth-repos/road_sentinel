@@ -18,6 +18,8 @@ The theme covers speed management, road design, low-cost enforcement, signage an
 
 ## 2. Solution overview
 
+Road Sentinel is a privacy-first road safety application that provides reliable, location-relevant warnings before road users encounter dangerous situations. It combines authorized road infrastructure, verified road information and intelligent safety checks to support accident prevention without collecting personal travel histories.
+
 Consider a truck stopped in a travel lane just beyond a bend. A driver who first sees the truck on rounding the bend may have little time to slow down. An advance warning can give the driver time to ease off the accelerator, check surrounding traffic, and prepare to stop before reaching the obstruction.
 
 - **For drivers**, the prototype’s driving-mode demo shows how the app can announce a verified obstruction on the road ahead. The app matches the warning to the route on the device, without uploading the driver’s location history.
