@@ -129,6 +129,21 @@ function textNode(text: string): HTMLSpanElement {
   return span;
 }
 
+function hazardPopup(title: string, location: string, detail: string, action?: string) {
+  const panel = document.createElement("section");
+  panel.setAttribute("aria-label", "Hazard details");
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  panel.append(textNode("Simulated hazard"), document.createElement("br"), heading);
+  for (const line of [location, detail, action]) {
+    if (!line) continue;
+    const paragraph = document.createElement("p");
+    paragraph.textContent = line;
+    panel.append(paragraph);
+  }
+  return panel;
+}
+
 function pillElement(text: string, cssText: string): HTMLDivElement {
   const div = document.createElement("div");
   div.style.cssText = cssText;
@@ -179,7 +194,7 @@ export function DrivingMode() {
   // Initialize Leaflet map once.
   useEffect(() => {
     if (!mapRef.current) return;
-    const map = L.map(mapRef.current, { preferCanvas: true, minZoom: 4, maxZoom: 19 })
+    const map = L.map(mapRef.current, { minZoom: 4, maxZoom: 19 })
       .fitBounds(CORRIDORS[0].path, { padding: [36, 36] });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
@@ -227,6 +242,8 @@ export function DrivingMode() {
         ),
       });
       L.marker(hazard.point, { icon, title: `${hazard.code} · ${hazard.district}` })
+        .bindPopup(() => hazardPopup(hazard.title, `${hazard.district} · ${hazard.corridor}`,
+          `${hazard.severity} severity · ${hazard.summary}`, hazard.recommendedAction))
         .bindTooltip(textNode(`${hazard.code} · ${hazard.district} · ${hazard.title} (Simulated)`), { direction: "top" })
         .addTo(group);
     });
@@ -261,6 +278,8 @@ export function DrivingMode() {
         ),
       });
       L.marker(point, { icon: hazardIcon, title: hazard.title })
+        .bindPopup(() => hazardPopup(hazard.title, corridor.name, hazard.detail,
+          `${Math.round(hazard.fraction * corridor.lengthMeters)} m from route start`))
         .bindTooltip(textNode(`${hazard.id}. ${hazard.title}`), { direction: "top" })
         .addTo(group);
     });
@@ -271,7 +290,7 @@ export function DrivingMode() {
       iconAnchor: [10, 10],
       html: '<div style="width:20px;height:20px;border-radius:50%;background:#1559ce;border:3px solid #fff;box-shadow:0 0 0 7px #1559ce33,0 2px 6px #0005"></div>',
     });
-    vehicleMarkerRef.current = L.marker(corridor.path[0], { icon: vehicleIcon, title: "Simulated vehicle", zIndexOffset: 1000 }).addTo(group);
+    vehicleMarkerRef.current = L.marker(corridor.path[0], { icon: vehicleIcon, title: "Simulated vehicle", zIndexOffset: 1000, interactive: false, keyboard: false }).addTo(group);
     map.fitBounds(corridor.path, { padding: [36, 36] });
   }, [corridor]);
 

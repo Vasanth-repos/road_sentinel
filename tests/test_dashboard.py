@@ -24,8 +24,14 @@ def test_dashboard_summary_is_authorized_and_synthetic_labelled() -> None:
 
 
 def test_maintenance_task_role_and_audit_access() -> None:
-    app_client = client()
-    created = app_client.post("/api/v1/dashboard/tasks", headers=headers("maintenance_coordinator"), json={"hazard_id": "hazard-1", "road_segment_id": "segment-1", "category": "field_inspection"})
+    app_client = TestClient(create_app(seed_demo=True))
+    hazard = app_client.get("/api/v1/hazards").json()[0]
+    endpoint = "/api/v1/dashboard/tasks"
+    auth = headers("maintenance_coordinator")
+    payload = {"hazard_id": hazard["hazard_id"], "road_segment_id": hazard["segment_id"], "category": "field_inspection"}
+    assert app_client.post(endpoint, headers=auth, json={**payload, "hazard_id": "unknown"}).status_code == 404
+    assert app_client.post(endpoint, headers=auth, json={**payload, "road_segment_id": "other"}).status_code == 422
+    created = app_client.post(endpoint, headers=auth, json=payload)
     assert created.status_code == 201
     task_id = created.json()["task_id"]
     forbidden = app_client.patch(f"/api/v1/dashboard/tasks/{task_id}", headers=headers("safety_analyst"), json={"state": "acknowledged", "progress_note": "reviewed"})
@@ -34,7 +40,7 @@ def test_maintenance_task_role_and_audit_access() -> None:
     assert updated.status_code == 200
     audit = app_client.get("/api/v1/dashboard/audit", headers=headers("auditor"))
     assert audit.status_code == 200
-    assert audit.json()[0]["action_type"] == "task_created"
+    assert any(row["action_type"] == "task_created" and row["record_id"] == task_id for row in audit.json())
 
 
 def test_speed_aggregate_stores_counts_without_individual_measurements() -> None:

@@ -329,6 +329,9 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
     def create_dashboard_task(request: MaintenanceTaskCreate, role: str = Depends(dashboard_dependency)) -> MaintenanceTask:
         if role not in {"traffic_authority_operator", "maintenance_coordinator", "system_administrator", "verifier", "investigator"}:
             raise HTTPException(status_code=403, detail="role cannot create maintenance tasks")
+        linked_hazard = hazard(request.hazard_id)
+        if linked_hazard.segment_id != request.road_segment_id:
+            raise HTTPException(status_code=422, detail="road segment does not match the hazard")
         task = dashboard_store.create_task(request, role)
         dashboard_store.add_audit("task_created", role, task.task_id, "authorized dashboard action", "created")
         return task

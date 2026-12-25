@@ -109,7 +109,7 @@ export function MapPanel({ showLocation = true }: { showLocation?: boolean }) {
     const controller = new AbortController();
     const indiaDefaultBounds = L.latLngBounds([6.756, 68.193], [37.078, 97.415]);
     const fourDistrictBounds = L.latLngBounds([12.2320256, 79.2832875], [13.5639111, 80.3592991]);
-    const map = L.map(element.current, { preferCanvas: true, minZoom: 4, maxZoom: 18 })
+    const map = L.map(element.current, { minZoom: 4, maxZoom: 18 })
       .fitBounds(fourDistrictBounds, { padding: [18, 18] });
     select(null);
     setIndex(-1);
