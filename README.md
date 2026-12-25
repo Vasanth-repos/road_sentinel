@@ -8,12 +8,11 @@ This prototype is designed to work in four districts of Tamil Nadu: Chennai, Tir
 
 ## 1. Theme and problem
 
-**Theme: Safer Speeds on Rural Roads and Highways.** In 2024, India recorded **487,707 reported crashes** and **177,175 fatalities** (MoRTH, *Road Accidents in India 2024*, as cited in the pitch deck): **70.8%** of road deaths occurred in rural areas, over-speeding was linked to ~**70%** of crashes, and National Highways carried **36.6%** of deaths on ~**31%** of accidents. WHO research further links a **1% higher mean speed** to ~**4% higher fatal crash risk**.
+**Theme — Safer Speeds on Rural Roads and Highways.** In India in 2024, rural areas accounted for **70.8% of road deaths**, and over-speeding was linked to **about 70% of crashes**. National Highways accounted for **36.6% of deaths** and **about 31% of reported accidents**. These national figures come from MoRTH’s *Road Accidents in India 2024*, as cited in the project pitch deck.
 
-- **At-risk users:** two-wheeler riders (`45.1%` of NH deaths in 2024), pedestrians (`17.6%`), and heavy vehicle drivers.
-- **High-risk conditions:** high speed, night driving, fog/glare/dust, blind bends, narrow roads, village & school crossings, and work zones.
-- **8 everyday hazards:** overspeeding, roadside truck parking, encroachment/narrow roads, unsafe pedestrian crossings, wrong-way driving, blind curves, potholes & roadworks, and waterlogging.
-- **Tamil Nadu cases cited in the deck:** **24 May 2025, Tindivanam** (bus hit stationary water tanker; driver died, 20+ injured; missing warning signs alleged) and **22 May 2025, Sengipatti, Thanjavur** (van–bus crash at diversion; 5 killed, 8 injured).
+The theme covers speed management, road design, low-cost enforcement, signage and night visibility. Road Sentinel focuses on two parts of that challenge: warning drivers about a verified obstruction ahead and demonstrating anonymous speed feedback on a simulated roadside sign.
+
+**Problem.** Unsafe speeds, unexpected road hazards and poor visibility reduce the time available for drivers to react safely. Rural roads and highways need timely and reliable warnings about dangerous road conditions.
 
 *Current prototype focus:* stationary active-lane vehicle obstructions, camera coverage visibility, closed-loop resolution, and simulated rural-approach speed feedback. Other hazard classes remain future phases requiring approved datasets and validation.
 
@@ -86,23 +85,21 @@ Push-Location mobile_app; .\gradlew.bat :app:assembleDebug; adb install -r app\b
 
 ## 6. Results
 
-Verified on **20 December 2026** (synthetic fixtures, in-memory storage):
+The **25 December 2026** verification used synthetic inputs on a Windows ARM64 development machine. [End-to-end test report](docs/END_TO_END_TEST_REPORT.md)
 
 | Check | Observed result |
 | --- | --- |
-| Python regression (`pytest tests -q`) | `95` passed, `2` warnings (Starlette `TestClient` deprecation & `.pytest_cache` permission). |
-| Phase 9 E2E (`scripts.run_phase9_demo`) | Ingest `201` → verify `200` (`eligible: true`) → advisories `1 → 0` after resolution; speed aggregates `1/1/1`; privacy flags all `false`. |
-| Live API & auth smoke check | `/health` `200`, `/ready` `ready`/`memory`, unauthenticated `/api/v1/dashboard/summary` `403`, authenticated + CORS `OPTIONS` `200`. |
-| Dashboard (`vitest` & `vite build`) | `3` files (`9` tests) passed; production build succeeded; `0` occurrences of `local-synthetic-admin` in `dist/assets/*.js`; `npm audit --omit=dev`: `0` vulnerabilities. |
-| Android (`:app:testDebugUnitTest :app:assembleDebug`) | Passed; latest APK at `mobile_app/app/build/outputs/apk/debug/app-debug.apk` and `C:\road_sentinel\RoadSentinel.apk`. |
+| Backend | 96 tests passed with one Starlette/HTTPX deprecation warning. |
+| Hazard lifecycle and persistence | In a freshly migrated PostGIS database, ingestion returned 201 and operator verification returned 200. One advisory appeared. After authorized resolution, zero advisories remained. A new application process read the resolved hazard. |
+| Dashboard | 10 tests passed and the production build succeeded. In Edge, selecting a pin opened hazard details. A simulated drive started and paused. Five repeated switches between the overview and driving mode completed without a map redraw error. |
+| Android | 12 unit tests passed and the debug APK built successfully. |
 
-**Where it fails / current limits:** Synthetic tests do not establish real-world model accuracy, edge-hardware FPS, or crash reduction. Not yet validated in this run: PostgreSQL/PostGIS persistence, live CCTV/radar hardware, automated Chrome rendering (no `DevToolsActivePort`), production TLS/OAuth, or field pilot safety. Final status: **NO-GO for public deployment** (see [docs/DEPLOYMENT_READINESS.md](docs/DEPLOYMENT_READINESS.md)).
+**Limits.** The synthetic workflow tests software behavior. Real-road detection accuracy, night-time performance, physical-phone GPS and notification delivery, and accident reduction remain unverified. Dashboard tasks and speed aggregates use in-memory storage. Public deployment remains gated on field validation. [Deployment readiness](docs/DEPLOYMENT_READINESS.md)
 
 ## 7. Demo and pitch links
 
 - **GitHub repository** — [Vasanth-repos/road_sentinel](https://github.com/Vasanth-repos/road_sentinel)
-- **Pitch deck (Google Drive — Link 1)** — [Road Sentinel PPT](https://drive.google.com/file/d/1cKmLjqyEU2P7IUMMzKquS8iuivJM2sjr/view?usp=sharing)
-- **Pitch deck (Google Drive — Link 2)** — [Road Sentinel PPT (Drive link)](https://drive.google.com/file/d/1CInXCj2NDjZi9i0zx5s4DYAAg3HOUtQc/view?usp=drive_link)
+- [Idea Submission deck](https://drive.google.com/file/d/1aCUgU0gMT8bgchlEot0T5Ij3SKlwuejS/view)
 - **Demo video (Google Drive)** — [Road Sentinel Demo Video](https://drive.google.com/file/d/1F4dRGuk6Gh-b0pPk2dKVBGfB97NOTvhR/view?usp=drivesdk)
 
 ## 8. Team
