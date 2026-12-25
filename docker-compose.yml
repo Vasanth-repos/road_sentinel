@@ -6,9 +6,9 @@ services:
     environment:
       POSTGRES_DB: road_sentinel
       POSTGRES_USER: road_sentinel
-      POSTGRES_PASSWORD: road_sentinel_dev
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the local environment}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - road_sentinel_postgis:/var/lib/postgresql/data
     healthcheck:

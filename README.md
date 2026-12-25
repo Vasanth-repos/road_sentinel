@@ -119,4 +119,4 @@ The **25 December 2026** verification used synthetic inputs on a Windows ARM64 d
 
 ---
 
-*Detailed engineering docs live in `docs/` (`PROGRESS.md`, `DECISIONS.md`, `BACKEND_ARCHITECTURE.md`, `DATABASE_ARCHITECTURE.md`, `RURAL_SPEED_STRATEGY.md`, `DEPLOYMENT_READINESS.md`), `audit/`, and `research/`. Rules in `AGENTS.md` override older reference documents.*
+Use the [repository guide](docs/README.md) to find code, configuration, security controls, test evidence and research. [Engineering instructions](AGENTS.md) take precedence over older reference documents.

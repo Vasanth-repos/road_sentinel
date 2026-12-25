@@ -23,3 +23,11 @@ data/chennai/*.gpkg-*
 data/tamil-nadu/*.osm.pbf
 mobile_app/.kotlin/
 .demo/
+.docker-cli/
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+local.properties

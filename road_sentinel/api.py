@@ -19,6 +19,7 @@ from .models import CoverageRecord, HazardLifecycle, HazardRecord, Observation, 
 from .operations import DeploymentGateStore, GateStatusUpdate, OperationalControl, OperationalStatus, RollbackRequest, SafetyControlRequest, DeploymentGate
 from .repository import InMemoryHazardRepository, SqlAlchemyHazardRepository
 from .security import require_admin, require_source
+from .request_limits import RequestSizeLimit
 from .service import HazardService
 
 logger = logging.getLogger("road_sentinel.api")
@@ -73,10 +74,17 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
     operational_control = OperationalControl(shadow_mode=app_settings.shadow_mode)
     deployment_gates = DeploymentGateStore()
 
-    def source_dependency(x_source_token: str | None = Header(default=None)) -> str:
+    def source_dependency(request: Request, x_source_token: str | None = Header(default=None)) -> str:
+        if Settings._is_placeholder(app_settings.source_token) and not is_local_peer(request):
+            raise HTTPException(401, "authorized source required")
         return require_source(app_settings, x_source_token)
 
-    def admin_dependency(x_admin_token: str | None = Header(default=None), x_role: str | None = Header(default=None)) -> str:
+    def is_local_peer(request: Request) -> bool:
+        return request.client is not None and request.client.host in {"127.0.0.1", "::1", "testclient"}
+
+    def admin_dependency(request: Request, x_admin_token: str | None = Header(default=None), x_role: str | None = Header(default=None)) -> str:
+        if Settings._is_placeholder(app_settings.admin_token) and not is_local_peer(request):
+            raise HTTPException(403, "authorized role required")
         return require_admin(app_settings, x_admin_token, x_role)
 
     def dashboard_dependency(role: str = Depends(admin_dependency)) -> str:
@@ -123,18 +131,10 @@ def create_app(*, clock: Clock | None = None, repository=None, settings: Setting
                                  "direction": "eastbound", "warning_ms": remaining},
                                 headers={"Cache-Control": "no-store"})
 
+    app.add_middleware(RequestSizeLimit, limit=app_settings.max_request_bytes)
+
     @app.middleware("http")
-    async def request_limits(request: Request, call_next):
-        content_length = request.headers.get("content-length")
-        if content_length is not None:
-            try:
-                parsed_length = int(content_length)
-            except ValueError:
-                return JSONResponse(status_code=400, content={"detail": "invalid content-length"})
-            if parsed_length < 0:
-                return JSONResponse(status_code=400, content={"detail": "invalid content-length"})
-            if parsed_length > app_settings.max_request_bytes:
-                return JSONResponse(status_code=413, content={"detail": "request too large"})
+    async def response_headers(request: Request, call_next):
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"

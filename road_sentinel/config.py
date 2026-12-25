@@ -3,12 +3,17 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+AUTHORITY_ROLES = frozenset({
+    "verifier", "investigator", "system_administrator", "traffic_authority_operator",
+    "maintenance_coordinator", "safety_analyst", "auditor",
+})
 
 @dataclass(frozen=True)
 class Settings:
     storage_mode: str = "memory"
     source_token: str = "local-synthetic-source"
     admin_token: str = "local-synthetic-admin"
+    admin_role: str = "traffic_authority_operator"
     max_request_bytes: int = 64 * 1024
     minimum_confidence: float = 0.75
     maximum_observation_age_seconds: int = 24 * 60 * 60
@@ -28,6 +33,7 @@ class Settings:
     @classmethod
     def from_env(cls) -> "Settings":
         settings = cls(
+            admin_role=os.getenv("ROAD_SENTINEL_ADMIN_ROLE", cls.admin_role),
             storage_mode=cls._env("ROAD_SENTINEL_STORAGE", "VIASHIELD_STORAGE", cls.storage_mode),
             source_token=os.getenv(
                 "ROAD_SENTINEL_SOURCE_TOKEN",
@@ -44,6 +50,12 @@ class Settings:
         synthetic_only = cls._env("ROAD_SENTINEL_SYNTHETIC_DATA_ONLY", "VIASHIELD_SYNTHETIC_DATA_ONLY", "true").lower() == "true"
         if not synthetic_only and (cls._is_placeholder(settings.source_token) or cls._is_placeholder(settings.admin_token)):
             raise RuntimeError("non-synthetic mode requires non-placeholder source and admin tokens")
+        if settings.storage_mode not in {"memory", "postgres"}:
+            raise RuntimeError("unsupported storage mode")
+        if settings.admin_role not in AUTHORITY_ROLES:
+            raise RuntimeError("unsupported authority role")
+        if settings.admin_token == settings.source_token:
+            raise RuntimeError("authority and source credentials must be distinct")
         if settings.storage_mode == "postgres" and cls._is_placeholder(cls._env("ROAD_SENTINEL_DATABASE_URL", "VIASHIELD_DATABASE_URL", "")):
             raise RuntimeError("postgres mode requires an explicit database URL")
         if "*" in settings.cors_origins:

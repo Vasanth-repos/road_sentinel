@@ -13,10 +13,10 @@ class Base(DeclarativeBase):
 
 
 def database_url() -> str:
-    return os.getenv(
-        "ROAD_SENTINEL_DATABASE_URL",
-        os.getenv("VIASHIELD_DATABASE_URL", "postgresql+psycopg://road_sentinel:road_sentinel_dev@localhost:5432/road_sentinel"),
-    )
+    url = os.getenv("ROAD_SENTINEL_DATABASE_URL") or os.getenv("VIASHIELD_DATABASE_URL")
+    if not url:
+        raise RuntimeError("Set ROAD_SENTINEL_DATABASE_URL for database access")
+    return url
 
 
 def create_session_factory(url: str | None = None) -> sessionmaker[Session]:
