@@ -2,7 +2,7 @@
 
 **Prevent Before Impact · Privacy First · Reliability First · Prevention First**
 
-Road Sentinel is a software-based, privacy-first road hazard prevention prototype built on existing authorized infrastructure. Legacy `VIASHIELD_*` environment variables remain accepted as fallbacks for `ROAD_SENTINEL_*`.
+Road Sentinel is designed to **warn drivers through the mobile app when a verified hazard lies ahead on their route** and **show authorities where the hazard is and what action it needs** through a dashboard. The aim is to help prevent crashes that happen when drivers see a hazard too late to react.
 
 This prototype is designed to work in four districts of Tamil Nadu: Chennai, Tiruvallur, Kancheepuram, and Chengalpattu.
 
@@ -18,9 +18,10 @@ The theme covers speed management, road design, low-cost enforcement, signage an
 
 ## 2. Solution overview
 
-Road Sentinel validates suspected hazards before issuing advance warnings and tracks each incident through verified closure — without collecting personal travel histories.
+Consider a truck stopped in a travel lane just beyond a bend. A driver who first sees the truck on rounding the bend may have little time to slow down. An advance warning can give the driver time to ease off the accelerator, check surrounding traffic, and prepare to stop before reaching the obstruction.
 
-- **Users:** **Traffic operators** verify/reject candidates; **maintenance coordinators** track clearance tasks; **safety analysts** inspect aggregate trends; **road users** receive advance warnings (digital signboards in the target system, optional on-device companion preview in the prototype).
+- **For drivers**, the prototype’s driving-mode demo shows how the app can announce a verified obstruction on the road ahead. The app matches the warning to the route on the device, without uploading the driver’s location history.
+- **For authorities**, the dashboard shows the suspected obstruction on a map. Traffic operators review the evidence and verify or reject the report. For a verified hazard, maintenance teams can track clearance work, and an authorized operator confirms resolution before closing the incident.
 - **Rules:** missing coverage never means a road is clear; an expired alert never means a hazard is resolved.
 
 | Existing approach | Road Sentinel |
@@ -50,6 +51,8 @@ Road Sentinel validates suspected hazards before issuing advance warnings and tr
 - **Target evaluation metrics:** overspeeding & validated near-miss conflicts per 1,000 vehicles, precision/recall/false alerts, end-to-end latency & distraction, and exposure-adjusted crash rates vs a comparison corridor.
 
 ## 4. Setup and run
+
+Legacy `VIASHIELD_*` environment variables remain accepted as fallbacks for `ROAD_SENTINEL_*`.
 
 From the repository root in Windows PowerShell (requires Python 3.13 and Node.js; no Docker or camera hardware needed for the local demo):
 
