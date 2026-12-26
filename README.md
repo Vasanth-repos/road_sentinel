@@ -2,9 +2,9 @@
 
 **Prevent Before Impact · Privacy First · Reliability First · Prevention First**
 
-Road Sentinel is designed to **warn drivers through the mobile app when a verified hazard lies ahead on their route** and **show authorities where the hazard is and what action it needs** through a dashboard. The aim is to help prevent crashes that happen when drivers see a hazard too late to react.
+Road Sentinel is a software-based, privacy-first road hazard prevention prototype built on existing authorized infrastructure.
 
-This prototype is designed to work in four districts of Tamil Nadu: Chennai, Tiruvallur, Kancheepuram, and Chengalpattu.
+This prototype is designed to work in TamilNadu state.
 
 ## 1. Theme and problem
 
@@ -18,12 +18,9 @@ The theme covers speed management, road design, low-cost enforcement, signage an
 
 ## 2. Solution overview
 
-Road Sentinel is a privacy-first road safety application that provides reliable, location-relevant warnings before road users encounter dangerous situations. It combines authorized road infrastructure, verified road information and intelligent safety checks to support accident prevention without collecting personal travel histories.
+Road Sentinel validates suspected hazards before issuing advance warnings and tracks each incident through verified closure — without collecting personal travel histories.
 
-Consider a truck stopped in a travel lane just beyond a bend. A driver who first sees the truck on rounding the bend may have little time to slow down. An advance warning can give the driver time to ease off the accelerator, check surrounding traffic, and prepare to stop before reaching the obstruction.
-
-- **For drivers**, the prototype’s driving-mode demo shows how the app can announce a verified obstruction on the road ahead. The app matches the warning to the route on the device, without uploading the driver’s location history.
-- **For authorities**, the dashboard shows the suspected obstruction on a map. Traffic operators review the evidence and verify or reject the report. For a verified hazard, maintenance teams can track clearance work, and an authorized operator confirms resolution before closing the incident.
+- **Users:** **Traffic operators** verify/reject candidates; **maintenance coordinators** track clearance tasks; **safety analysts** inspect aggregate trends; **road users** receive advance warnings (digital signboards in the target system, optional on-device companion preview in the prototype).
 - **Rules:** missing coverage never means a road is clear; an expired alert never means a hazard is resolved.
 
 | Existing approach | Road Sentinel |
@@ -53,8 +50,6 @@ Consider a truck stopped in a travel lane just beyond a bend. A driver who first
 - **Target evaluation metrics:** overspeeding & validated near-miss conflicts per 1,000 vehicles, precision/recall/false alerts, end-to-end latency & distraction, and exposure-adjusted crash rates vs a comparison corridor.
 
 ## 4. Setup and run
-
-Legacy `VIASHIELD_*` environment variables remain accepted as fallbacks for `ROAD_SENTINEL_*`.
 
 From the repository root in Windows PowerShell (requires Python 3.13 and Node.js; no Docker or camera hardware needed for the local demo):
 
@@ -104,9 +99,9 @@ The **25 December 2026** verification used synthetic inputs on a Windows ARM64 d
 ## 7. Demo and pitch links
 
 - **GitHub repository** — [Vasanth-repos/road_sentinel](https://github.com/Vasanth-repos/road_sentinel)
-- [Idea Submission deck](https://drive.google.com/file/d/1aCUgU0gMT8bgchlEot0T5Ij3SKlwuejS/view)
-- [Road Sentinel pitch deck](https://drive.google.com/file/d/19ouSs462hiI4gVuJa3QZFi4fdvCY0Mb4/view?usp=sharing)
-- **Demo video (Google Drive)** — [Road Sentinel Demo Video](https://drive.google.com/file/d/1F4dRGuk6Gh-b0pPk2dKVBGfB97NOTvhR/view?usp=drivesdk)
+- **Pitch deck (Google Drive — Link 1)** — [Road Sentinel PPT](https://drive.google.com/file/d/1cKmLjqyEU2P7IUMMzKquS8iuivJM2sjr/view?usp=sharing)
+- **Pitch deck (Google Drive — Link 2)** — [Road Sentinel PPT (Drive link)](https://drive.google.com/file/d/1CInXCj2NDjZi9i0zx5s4DYAAg3HOUtQc/view?usp=drive_link)
+- **Demo video (Google Drive)** — [Road Sentinel Demo Video](https://drive.google.com/file/d/1hA2GBxAzjiDWiqDPhcxRhwhOcTF_0YVq/view?usp=drivesdk)
 
 ## 8. Team
 
@@ -119,4 +114,4 @@ The **25 December 2026** verification used synthetic inputs on a Windows ARM64 d
 
 ---
 
-Use the [repository guide](docs/README.md) to find code, configuration, security controls, test evidence and research. [Engineering instructions](AGENTS.md) take precedence over older reference documents.
+*Detailed engineering docs live in `docs/` (`PROGRESS.md`, `DECISIONS.md`, `BACKEND_ARCHITECTURE.md`, `DATABASE_ARCHITECTURE.md`, `RURAL_SPEED_STRATEGY.md`, `DEPLOYMENT_READINESS.md`), `audit/`, and `research/`. Rules in `AGENTS.md` override older reference documents.*
