@@ -106,7 +106,7 @@ The **25 December 2026** verification used synthetic inputs on a Windows ARM64 d
 - **GitHub repository** — [Vasanth-repos/road_sentinel](https://github.com/Vasanth-repos/road_sentinel)
 - [Idea Submission deck](https://drive.google.com/file/d/1aCUgU0gMT8bgchlEot0T5Ij3SKlwuejS/view)
 - [Road Sentinel pitch deck](https://drive.google.com/file/d/19ouSs462hiI4gVuJa3QZFi4fdvCY0Mb4/view?usp=sharing)
-- **Demo video (Google Drive)** — [Road Sentinel Demo Video](https://drive.google.com/file/d/1F4dRGuk6Gh-b0pPk2dKVBGfB97NOTvhR/view?usp=drivesdk)
+- **Demo video (Google Drive)** — [Road Sentinel Demo Video](https://drive.google.com/file/d/1hA2GBxAzjiDWiqDPhcxRhwhOcTF_0YVq/view?usp=drivesdk)
 
 ## 8. Team
 
